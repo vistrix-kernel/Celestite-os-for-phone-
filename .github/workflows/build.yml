@@ -9,7 +9,7 @@ on:
 jobs:
   pc-iso:
     name: ISO per PC (amd64)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
@@ -32,12 +32,12 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: celestite-os-pc-iso
-          path: celestite-os-amd64.iso
+          path: celestite-os-build*-amd64.iso
           compression-level: 0
 
   raspberry-image:
     name: Immagine Raspberry Pi 4 e 5 (arm64)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
