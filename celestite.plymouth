@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Celestite
+Description=Avvio di Celestite OS by Vistrix
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/celestite
+ScriptFile=/usr/share/plymouth/themes/celestite/celestite.script

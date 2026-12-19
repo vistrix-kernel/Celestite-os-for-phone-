@@ -1,0 +1,33 @@
+[Unit]
+Description=Celestite OS shell
+After=systemd-user-sessions.service plymouth-quit-wait.service live-config.service dbus.service systemd-logind.service getty@tty1.service
+Wants=dbus.service systemd-logind.service
+Conflicts=getty@tty1.service
+Before=graphical.target
+ConditionPathExists=/dev/tty0
+
+[Service]
+Type=simple
+User=celestite
+Environment=XDG_SESSION_TYPE=wayland
+Environment=XDG_CURRENT_DESKTOP=Celestite
+Environment=XKB_DEFAULT_LAYOUT=it
+Environment=WLR_RENDERER_ALLOW_SOFTWARE=1
+Environment=WLR_NO_HARDWARE_CURSORS=1
+ExecStart=/usr/bin/cage -s -- /usr/local/bin/celestite-shell
+Restart=always
+RestartSec=2
+UtmpIdentifier=tty1
+UtmpMode=user
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+StandardInput=tty-fail
+StandardOutput=journal
+StandardError=journal
+PAMName=cage
+
+[Install]
+WantedBy=graphical.target
+Alias=display-manager.service

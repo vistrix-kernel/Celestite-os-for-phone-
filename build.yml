@@ -1,0 +1,58 @@
+name: Build Celestite OS
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  pc-iso:
+    name: ISO per PC (amd64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Libera spazio sul disco
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+          df -h /
+
+      - name: Costruisci l'ISO in un contenitore Debian
+        run: |
+          docker run --rm --privileged -v "$PWD":/work -w /work debian:bookworm sh -c '
+            set -e
+            apt-get update
+            DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+              live-build python3 python3-pil ca-certificates xorriso
+            sh ./build-pc.sh
+          '
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: celestite-os-pc-iso
+          path: celestite-os-amd64.iso
+          compression-level: 0
+
+  raspberry-image:
+    name: Immagine Raspberry Pi 4 e 5 (arm64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Installa gli strumenti
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y debootstrap qemu-user-static binfmt-support \
+            parted dosfstools e2fsprogs xz-utils python3-pil
+
+      - name: Costruisci l'immagine
+        run: sudo sh ./build-pi.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: celestite-os-raspberry-image
+          path: celestite-os-rpi-arm64.img.xz
+          compression-level: 0

@@ -1,0 +1,49 @@
+# Avvio di Celestite OS: orbita pulsante, titolo, "by VISTRIX" e barra di avanzamento.
+# Le immagini (orb.png, bar-bg.png, bar-fill.png) sono generate da tools/make_plymouth_assets.py.
+
+Window.SetBackgroundTopColor(0.01, 0.01, 0.05);
+Window.SetBackgroundBottomColor(0.04, 0.04, 0.22);
+
+sw = Window.GetWidth();
+sh = Window.GetHeight();
+
+orb.image = Image("orb.png");
+orb.sprite = Sprite(orb.image);
+orb.sprite.SetPosition(sw / 2 - orb.image.GetWidth() / 2, sh * 0.38 - orb.image.GetHeight() / 2, 10);
+
+title.image = Image.Text("CELESTITE OS", 0.55, 0.85, 1.0, 1.0, "Sans Bold 30");
+title.sprite = Sprite(title.image);
+title.sprite.SetPosition(sw / 2 - title.image.GetWidth() / 2, sh * 0.38 + 190, 10);
+
+by.image = Image.Text("by VISTRIX", 0.78, 0.71, 1.0, 1.0, "Sans 14");
+by.sprite = Sprite(by.image);
+by.sprite.SetPosition(sw / 2 - by.image.GetWidth() / 2, sh * 0.38 + 245, 10);
+
+bar_w = 320;
+bar_h = 6;
+bar_x = sw / 2 - bar_w / 2;
+bar_y = sh * 0.80;
+
+bg.image = Image("bar-bg.png");
+bg.sprite = Sprite(bg.image);
+bg.sprite.SetPosition(bar_x, bar_y, 10);
+
+fill.image = Image("bar-fill.png");
+fill.sprite = Sprite(fill.image.Scale(1, bar_h));
+fill.sprite.SetPosition(bar_x, bar_y, 11);
+
+frame = 0;
+
+fun refresh_callback() {
+    frame++;
+    s = Math.Sin(frame / 14.0);
+    orb.sprite.SetOpacity(0.78 + 0.22 * s);
+}
+Plymouth.SetRefreshFunction(refresh_callback);
+
+fun progress_callback(duration, progress) {
+    w = Math.Int(bar_w * progress);
+    if (w < 1) w = 1;
+    fill.sprite.SetImage(fill.image.Scale(w, bar_h));
+}
+Plymouth.SetBootProgressFunction(progress_callback);

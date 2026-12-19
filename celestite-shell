@@ -1,0 +1,29 @@
+#!/bin/sh
+# Eseguito da Cage: avvia il servizio locale e apre la shell Celestite a schermo intero.
+[ -f /etc/default/celestite ] && . /etc/default/celestite
+export CELESTITE_CHROMIUM_FLAGS
+export MOZ_ENABLE_WAYLAND=1
+
+/usr/bin/python3 /usr/local/lib/celestite/helper.py &
+
+i=0
+while [ "$i" -lt 50 ]; do
+    curl -sf http://127.0.0.1:8765/api/ping >/dev/null 2>&1 && break
+    i=$((i + 1))
+    sleep 0.2
+done
+
+# shellcheck disable=SC2086
+exec chromium \
+    --ozone-platform=wayland \
+    --kiosk \
+    --user-data-dir=/tmp/celestite-shell \
+    --no-first-run \
+    --no-default-browser-check \
+    --disable-infobars \
+    --disable-session-crashed-bubble \
+    --disable-pinch \
+    --overscroll-history-navigation=0 \
+    --disable-features=Translate \
+    $CELESTITE_CHROMIUM_FLAGS \
+    http://127.0.0.1:8765/
