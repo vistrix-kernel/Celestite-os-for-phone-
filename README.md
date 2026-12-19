@@ -69,3 +69,5 @@ La shell è una pagina HTML. Le app native (Browser, Terminale, File, Rete) le a
 - Non è un sistema per telefoni: per quelli serve un porting specifico per ogni modello.
 - Il font di sistema è Inter. Orbitron non è incluso.
 - Raspberry Pi 5 e alcune schede audio o Wi-Fi potrebbero richiedere pacchetti firmware in più.
+- the link is https://github.com/vistrix-kernel/Celestite-os-for-phone-/releases
+- 
