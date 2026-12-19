@@ -27,12 +27,14 @@ jobs:
             DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
               live-build python3 python3-pil ca-certificates xorriso
             sh ./build-pc.sh
+            find /work -maxdepth 3 -name "*.iso"
           '
 
       - uses: actions/upload-artifact@v4
         with:
           name: celestite-os-pc-iso
-          path: celestite-os-build*-amd64.iso
+          path: "**/*.iso"
+          if-no-files-found: error
           compression-level: 0
 
   raspberry-image:
@@ -54,5 +56,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: celestite-os-raspberry-image
-          path: celestite-os-rpi-arm64.img.xz
+          path: "**/*.img.xz"
+          if-no-files-found: error
           compression-level: 0
