@@ -16,7 +16,15 @@ rm -rf "$WORK"
 mkdir -p "$WORK/config/package-lists" "$WORK/config/hooks/normal" "$WORK/config/includes.chroot"
 
 # pacchetti
-cp "$ROOT/packages/common.list" "$WORK/config/package-lists/celestite.list.chroot"
+if [ -f "$ROOT/packages/common.list" ]; then
+    COMMON_LIST="$ROOT/packages/common.list"
+elif [ -f "$ROOT/common.list" ]; then
+    COMMON_LIST="$ROOT/common.list"
+else
+    echo "Pacchetto comune non trovato: manca packages/common.list o common.list." >&2
+    exit 1
+fi
+cp "$COMMON_LIST" "$WORK/config/package-lists/celestite.list.chroot"
 cat >> "$WORK/config/package-lists/celestite.list.chroot" <<'EOF'
 
 # solo PC
