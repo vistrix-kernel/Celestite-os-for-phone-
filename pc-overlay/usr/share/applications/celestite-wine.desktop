@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Avvia con Wine
+Exec=wine start /unix %f
+Terminal=false
+NoDisplay=true
+MimeType=application/x-ms-dos-executable;

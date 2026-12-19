@@ -1,4 +1,4 @@
-# Celestite OS 0.1 (by Vistrix)
+# Celestite OS 0.2 (build 8859)
 
 Sistema operativo vero, basato su Linux (Debian 12). Al posto del desktop usa la shell Celestite: schermata di avvio con "CELESTITE OS / by VISTRIX", home neon con widget, ricerca, icone e dock.
 
@@ -22,19 +22,19 @@ Linux (kernel Debian)
                  └─ Chromium    mostra la shell HTML (overlay/usr/share/celestite/shell)
 ```
 
-La shell è una pagina HTML. Le app native (Browser, Terminale, File, Rete) le avvia il servizio locale e si aprono a schermo intero sopra la shell.
+La shell è una pagina HTML. Il servizio locale avvia le app native (Browser, Terminale, File, Rete, Video, Ufficio, Archivi, Audio e Bluetooth) a schermo intero sopra la shell.
 
 ## Compilare con GitHub (senza chiavette USB)
 
 1. Crea un repository su GitHub e carica tutti i file di questa cartella.
 2. Vai in **Actions** > **Build Celestite OS** > **Run workflow**.
 3. Dopo circa 30-60 minuti scarica gli artefatti:
-   - `celestite-os-pc-iso` contiene `celestite-os-amd64.iso`
+   - `celestite-os-pc-iso` contiene `celestite-os-build8859-amd64.iso`
    - `celestite-os-raspberry-image` contiene `celestite-os-rpi-arm64.img.xz`
 
 ## Provare l'ISO senza chiavetta
 
-**QEMU** (Linux e Mac, anche Windows): `sh tools/run-qemu.sh celestite-os-amd64.iso`
+**QEMU** (Linux e Mac, anche Windows): `sh tools/run-qemu.sh celestite-os-build8859-amd64.iso`
 
 **VirtualBox**: Nuova macchina > Linux, Debian 64-bit > 3 GB di RAM > nessun disco > Impostazioni > Archiviazione > scegli l'ISO come disco ottico > Schermo: controller grafico VMSVGA, 128 MB di memoria video.
 
@@ -46,7 +46,7 @@ La shell è una pagina HTML. Le app native (Browser, Terminale, File, Rete) le a
 
 ## Uso
 
-- Utente: `celestite`, password: `celestite` (per console e `sudo`). Cambiala dopo la prima prova.
+- Nell'immagine live: utente `celestite`, password `celestite` (per console e `sudo`). L'installazione su disco richiede di scegliere una nuova password.
 - Le app si aprono a schermo intero. Per tornare alla shell prova **Alt+Esc**, oppure chiudi l'app: Terminale con `exit`, Browser con **Ctrl+Shift+W**, File con **Ctrl+W**.
 - Console di emergenza: **Ctrl+Alt+F2**.
 - Per spegnere: icona in basso a destra nel dock.
@@ -56,15 +56,24 @@ La shell è una pagina HTML. Le app native (Browser, Terminale, File, Rete) le a
 | Cartella | Contenuto |
 |---|---|
 | `overlay/` | File copiati nel sistema: shell HTML, servizio locale, servizio systemd, splash di avvio |
+| `pc-overlay/` | Installer su disco e associazione Wine, incluse solo nell'immagine PC |
 | `chroot/celestite-setup.sh` | Configurazione eseguita dentro il sistema (utente, lingua, servizi, splash) |
 | `packages/common.list` | Pacchetti installati |
 | `build-pc.sh` | Costruisce l'ISO con live-build |
 | `build-pi.sh` | Costruisce l'immagine Raspberry |
 | `tools/` | Generatore delle immagini dello splash e script QEMU |
 
-## Limiti della 0.1
+## Funzioni della 0.2
 
-- Niente installazione su disco fisso (solo sistema live per PC) e niente schermata di blocco.
+- **Installa** avvia una procedura nel Terminale, solo dall'immagine live per PC. Selezionare e confermare il disco cancella tutti i dati presenti; la procedura imposta anche la password dell'utente.
+- Video (VLC), Ufficio (LibreOffice, solo PC), Archivi, Audio e Bluetooth.
+- PDF e immagini si aprono con doppio clic; i file `.deb` possono essere installati da File e i `.exe` avviati con Wine (Wine e LibreOffice non sono inclusi nell'immagine Raspberry).
+- Impostazioni offre scorciatoie a Wi-Fi/rete, Audio e Bluetooth e informazioni di sistema.
+- La versione è visibile in Impostazioni; lo splash mostra “CELESTITE OS / by VISTRIX”.
+
+## Limiti
+
+- Niente schermata di blocco.
 - Il PC mostra la shell in formato telefono al centro dello schermo. Un layout desktop è un passo successivo.
 - Non è un sistema per telefoni: per quelli serve un porting specifico per ogni modello.
 - Il font di sistema è Inter. Orbitron non è incluso.

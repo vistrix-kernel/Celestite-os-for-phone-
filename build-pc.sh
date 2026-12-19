@@ -21,10 +21,21 @@ cat >> "$WORK/config/package-lists/celestite.list.chroot" <<'EOF'
 
 # solo PC
 firmware-linux-free
+libreoffice
+wine
+grub-pc-bin
+grub-efi-amd64-bin
+efibootmgr
+parted
+dosfstools
+e2fsprogs
+rsync
+util-linux
 EOF
 
 # file del sistema (shell, servizi, splash)
 cp -a "$ROOT/overlay/." "$WORK/config/includes.chroot/"
+cp -a "$ROOT/pc-overlay/." "$WORK/config/includes.chroot/"
 python3 "$ROOT/tools/make_plymouth_assets.py" \
     "$WORK/config/includes.chroot/usr/share/plymouth/themes/celestite"
 
@@ -33,6 +44,8 @@ cp "$ROOT/chroot/celestite-setup.sh" "$WORK/config/hooks/normal/0100-celestite.h
 chmod +x "$WORK/config/hooks/normal/0100-celestite.hook.chroot"
 chmod +x "$WORK/config/includes.chroot/usr/local/bin/celestite-shell" \
          "$WORK/config/includes.chroot/usr/local/lib/celestite/helper.py"
+chmod +x "$WORK/config/includes.chroot/usr/local/sbin/celestite-install" \
+         "$WORK/config/includes.chroot/usr/local/bin/celestite-install-deb"
 
 cd "$WORK"
 lb config \
@@ -53,5 +66,5 @@ lb config \
 lb build
 
 ISO=$(ls -1 ./*.iso | head -n 1)
-mv "$ISO" "$ROOT/celestite-os-amd64.iso"
-echo "Fatto: $ROOT/celestite-os-amd64.iso"
+mv "$ISO" "$ROOT/celestite-os-build8859-amd64.iso"
+echo "Fatto: $ROOT/celestite-os-build8859-amd64.iso"
