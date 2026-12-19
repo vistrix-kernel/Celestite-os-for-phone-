@@ -48,6 +48,11 @@ mkdir -p "$MNT/boot/firmware"
 mount "${LOOP}p1" "$MNT/boot/firmware"
 
 # sistema di base
+if [ ! -x /usr/bin/qemu-aarch64-static ]; then
+    echo "qemu-aarch64-static non trovato dopo l'installazione degli strumenti." >&2
+    exit 1
+fi
+
 debootstrap --arch=arm64 --foreign --variant=minbase --include=ca-certificates \
     bookworm "$MNT" "$MIRROR"
 cp /usr/bin/qemu-aarch64-static "$MNT/usr/bin/"

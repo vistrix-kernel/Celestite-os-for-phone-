@@ -1,0 +1,7 @@
+#%PAM-1.0
+# Sessione senza password per la shell grafica di Celestite OS (nessun login remoto).
+auth     required   pam_permit.so
+account  required   pam_permit.so
+password required   pam_deny.so
+session  required   pam_unix.so
+session  required   pam_systemd.so
