@@ -27,13 +27,18 @@ jobs:
             DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
               live-build python3 python3-pil ca-certificates xorriso
             sh ./build-pc.sh
-            find /work -maxdepth 3 -name "*.iso"
+            test -s /work/celestite-os-amd64.iso
           '
+
+      - name: Prepara l'artefatto ISO
+        run: |
+          sudo install -D -m 0644 celestite-os-amd64.iso dist/pc/celestite-os-amd64.iso
+          sudo rm -rf work-pc
 
       - uses: actions/upload-artifact@v4
         with:
           name: celestite-os-pc-iso
-          path: "**/*.iso"
+          path: dist/pc/celestite-os-amd64.iso
           if-no-files-found: error
           compression-level: 0
 
@@ -53,9 +58,15 @@ jobs:
       - name: Costruisci l'immagine
         run: sudo sh ./build-pi.sh
 
+      - name: Prepara l'artefatto Raspberry
+        run: |
+          test -s celestite-os-rpi-arm64.img.xz
+          sudo install -D -m 0644 celestite-os-rpi-arm64.img.xz dist/raspberry/celestite-os-rpi-arm64.img.xz
+          sudo rm -rf work-pi
+
       - uses: actions/upload-artifact@v4
         with:
           name: celestite-os-raspberry-image
-          path: "**/*.img.xz"
+          path: dist/raspberry/celestite-os-rpi-arm64.img.xz
           if-no-files-found: error
           compression-level: 0
