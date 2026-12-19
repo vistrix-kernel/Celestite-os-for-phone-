@@ -72,6 +72,8 @@ html,body{margin:0;height:100%;background:var(--void);color:var(--text);font-fam
 .btn{font:inherit;font-size:4.4cqw;font-weight:600;color:var(--text);background:#14166a;border:.4cqw solid #4a7bff;border-radius:99cqw;padding:3.2cqw 8cqw;cursor:pointer;box-shadow:0 0 3cqw #3a5bff66}
 .btn.danger{border-color:#ff5a7a;background:#4a0f2a}
 .btn:focus-visible{outline:.6cqw solid var(--cyan);outline-offset:.8cqw}
+.quick{display:flex;flex-wrap:wrap;justify-content:center;gap:2cqw;width:100%}
+.btn.small{font-size:3.3cqw;padding:2.5cqw 3.5cqw}
 .close{margin-top:auto;background:none;border:0;color:var(--muted);font:inherit;font-size:4cqw;cursor:pointer;padding:3cqw}
 .toast{position:absolute;left:50%;bottom:36cqw;transform:translateX(-50%);background:#14166a;border:.4cqw solid #4a7bff;padding:2.6cqw 5cqw;border-radius:99cqw;font-size:3.8cqw;opacity:0;transition:opacity .25s;pointer-events:none;z-index:6}
 .toast.show{opacity:1}
@@ -126,7 +128,12 @@ html,body{margin:0;height:100%;background:var(--void);color:var(--text);font-fam
     wifi:'<path d="M8 20a22 22 0 0 1 32 0M13 26a15 15 0 0 1 22 0M18 32a8 8 0 0 1 12 0"/><circle cx="24" cy="38" r="2" fill="url(#ng)"/>',
     gear:'<circle cx="24" cy="24" r="14.5" stroke-width="5" stroke-dasharray="5.7 5.7"/><circle cx="24" cy="24" r="11"/><circle cx="24" cy="24" r="5"/>',
     calendar:'<rect x="8" y="11" width="32" height="29" rx="5"/><path d="M16 7v7M32 7v7M8 20h32"/><text x="24" y="35" text-anchor="middle" font-size="13" font-weight="700" fill="url(#ng)" stroke="none" font-family="sans-serif">31</text>',
-    power:'<path d="M24 8v14"/><path d="M15 14a14 14 0 1 0 18 0"/>'
+    power:'<path d="M24 8v14"/><path d="M15 14a14 14 0 1 0 18 0"/>',
+    video:'<rect x="6" y="11" width="25" height="26" rx="4"/><path d="m31 19 11-6v22l-11-6z"/>',
+    office:'<path d="M12 6h16l8 8v28H12z"/><path d="M28 6v9h8M18 23h12M18 30h12M18 37h8"/>',
+    audio:'<path d="M8 20h8l10-8v28l-10-8H8z"/><path d="M32 19a8 8 0 0 1 0 14M36 14a15 15 0 0 1 0 24"/>',
+    bluetooth:'<path d="m24 5 13 12-13 12V5zM24 31l13 12-13 12V31zM12 17l24 24M12 41l24-24"/>',
+    install:'<path d="M24 7v22m-9-9 9 9 9-9"/><path d="M8 33v8a3 3 0 0 0 3 3h26a3 3 0 0 0 3-3v-8"/>'
   };
   function icon(k){return '<svg viewBox="0 0 48 48" fill="none" stroke="url(#ng)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+G[k]+'</svg>';}
   function tile(k){return '<span class="tile">'+icon(k)+'</span>';}
@@ -137,7 +144,13 @@ html,body{margin:0;height:100%;background:var(--void);color:var(--text);font-fam
     {id:'files', name:'File', g:'folder', native:true},
     {id:'network', name:'Rete', g:'wifi', native:true},
     {id:'settings', name:'Impostazioni', g:'gear'},
-    {id:'calendar', name:'Calendario', g:'calendar'}
+    {id:'calendar', name:'Calendario', g:'calendar'},
+    {id:'video', name:'Video (VLC)', g:'video', native:true},
+    {id:'office', name:'Ufficio (LibreOffice)', g:'office', native:true, pcOnly:true},
+    {id:'archives', name:'Archivi', g:'folder', native:true},
+    {id:'audio', name:'Audio', g:'audio', native:true},
+    {id:'bluetooth', name:'Bluetooth', g:'bluetooth', native:true},
+    {id:'install', name:'Installa', g:'install', native:true, pcOnly:true, liveOnly:true}
   ];
   var DOCK = [
     APPS[0], APPS[2], APPS[1], APPS[4],
@@ -175,10 +188,20 @@ html,body{margin:0;height:100%;background:var(--void);color:var(--text);font-fam
   }
 
   function openSettings(app){
-    openSheet(app, '<dl class="kv" id="kv"><dt>Stato</dt><dd>Lettura…</dd></dl>', function(){
+    openSheet(app, '<div class="quick"><button class="btn small" id="shortcutWifi" type="button">Wi-Fi</button><button class="btn small" id="shortcutNetwork" type="button">Rete</button><button class="btn small" id="shortcutAudio" type="button">Audio</button><button class="btn small" id="shortcutBluetooth" type="button">Bluetooth</button></div><dl class="kv" id="kv"><dt>Stato</dt><dd>Lettura…</dd></dl>', function(){
+      [
+        ['shortcutWifi','wifi','Apro Wi-Fi'],
+        ['shortcutNetwork','network','Apro Rete'],
+        ['shortcutAudio','audio','Apro Audio'],
+        ['shortcutBluetooth','bluetooth','Apro Bluetooth']
+      ].forEach(function(item){
+        document.getElementById(item[0]).onclick = function(){
+          api('/api/launch',{app:item[1]}).then(function(){ toast(item[2]+'…'); }).catch(function(){ toast('Impostazione non disponibile'); });
+        };
+      });
       api('/api/sysinfo').then(function(i){
         var rows = [
-          ['Sistema', i.os], ['Nome', i.host], ['Kernel', i.kernel], ['Architettura', i.arch],
+          ['Versione', i.os], ['Nome', i.host], ['Kernel', i.kernel], ['Architettura', i.arch],
           ['Processore', i.cpu + ' (' + i.cores + ' core)'],
           ['Memoria', i.mem_used_mb + ' / ' + i.mem_total_mb + ' MB'],
           ['Attivo da', fmtUp(i.uptime_s)], ['Indirizzi IP', (i.ips && i.ips.length) ? i.ips.join(', ') : 'nessuna rete']
@@ -229,18 +252,27 @@ html,body{margin:0;height:100%;background:var(--void);color:var(--text);font-fam
     });
   }
   var grid = document.getElementById('grid');
-  build(APPS, grid, true);
+  var pcAppsAvailable = false, installerAvailable = false;
+  function visibleApps(){
+    return APPS.filter(function(a){
+      if (a.pcOnly && !pcAppsAvailable) return false;
+      if (a.liveOnly && !installerAvailable) return false;
+      return true;
+    });
+  }
+  build(visibleApps(), grid, true);
   build(DOCK, document.getElementById('dock'), false);
 
   var q = document.getElementById('q');
   q.addEventListener('input', function(){
     var s = q.value.trim().toLowerCase();
-    build(s ? APPS.filter(function(a){ return a.name.toLowerCase().indexOf(s) !== -1; }) : APPS, grid, true);
+    var apps = visibleApps();
+    build(s ? apps.filter(function(a){ return a.name.toLowerCase().indexOf(s) !== -1; }) : apps, grid, true);
   });
   q.addEventListener('keydown', function(e){
     if (e.key === 'Enter'){
       var s = q.value.trim().toLowerCase();
-      var hit = APPS.filter(function(a){ return a.name.toLowerCase().indexOf(s) !== -1; })[0];
+      var hit = visibleApps().filter(function(a){ return a.name.toLowerCase().indexOf(s) !== -1; })[0];
       if (hit){ q.value=''; q.dispatchEvent(new Event('input')); launch(hit); }
     }
   });
@@ -260,6 +292,13 @@ html,body{margin:0;height:100%;background:var(--void);color:var(--text);font-fam
 
   function refreshSys(){
     api('/api/sysinfo').then(function(i){
+      var previousPcApps = pcAppsAvailable, previousInstaller = installerAvailable;
+      pcAppsAvailable = i.arch === 'x86_64';
+      installerAvailable = pcAppsAvailable && i.is_live;
+      if (previousPcApps !== pcAppsAvailable || previousInstaller !== installerAvailable){
+        var query = q.value.trim().toLowerCase(), apps = visibleApps();
+        build(query ? apps.filter(function(a){ return a.name.toLowerCase().indexOf(query) !== -1; }) : apps, grid, true);
+      }
       var pct = i.mem_total_mb ? Math.round(100*i.mem_used_mb/i.mem_total_mb) : 0;
       document.getElementById('sMem').textContent = pct+'%';
       document.getElementById('sMemBar').style.width = pct+'%';

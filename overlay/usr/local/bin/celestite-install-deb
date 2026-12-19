@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+
+if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then
+    echo "Seleziona un file .deb valido." >&2
+    exit 2
+fi
+case "$1" in
+    *.deb) ;;
+    *)
+        echo "Il file selezionato non ha estensione .deb." >&2
+        exit 2
+        ;;
+esac
+
+exec sudo apt install "$1"

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Prova l'ISO di Celestite OS in una macchina virtuale QEMU (nessuna chiavetta USB necessaria).
 # Uso: tools/run-qemu.sh [percorso-iso]
-ISO="${1:-celestite-os-amd64.iso}"
+ISO="${1:-celestite-os-build8859-amd64.iso}"
 [ -f "$ISO" ] || { echo "ISO non trovata: $ISO" >&2; exit 1; }
 
 ACCEL=""

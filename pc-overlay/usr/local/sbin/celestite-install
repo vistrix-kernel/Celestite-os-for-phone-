@@ -1,0 +1,176 @@
+#!/bin/bash
+set -Eeuo pipefail
+
+if [[ $EUID -ne 0 ]]; then
+    echo "Avvia la procedura con sudo." >&2
+    exit 1
+fi
+
+if [[ $(uname -m) != x86_64 ]] || [[ ! -d /run/live/medium ]]; then
+    echo "L'installazione su disco è disponibile solo nell'immagine live per PC." >&2
+    exit 1
+fi
+
+ROOT=/mnt/celestite-install
+
+cleanup() {
+    set +e
+    for path in "$ROOT/run" "$ROOT/sys" "$ROOT/proc" "$ROOT/dev/pts" "$ROOT/dev" "$ROOT/boot/efi"; do
+        mountpoint -q "$path" && umount "$path"
+    done
+    mountpoint -q "$ROOT" && umount "$ROOT"
+}
+trap cleanup EXIT
+
+mapfile -t disks < <(lsblk -dnpo NAME,TYPE | awk '$2 == "disk" { print $1 }')
+live_source=$(findmnt -rn -o SOURCE /run/live/medium || true)
+live_disk=""
+if [[ -n $live_source && -b $live_source ]]; then
+    live_parent=$(lsblk -dnro PKNAME "$live_source" 2>/dev/null || true)
+    if [[ -n $live_parent ]]; then
+        live_disk="/dev/$live_parent"
+    else
+        live_disk=$live_source
+    fi
+fi
+
+choices=()
+for disk in "${disks[@]}"; do
+    [[ $disk == "$live_disk" ]] && continue
+    choices+=("$disk")
+done
+
+if ((${#choices[@]} == 0)); then
+    echo "Nessun disco installabile trovato. Collega un disco diverso dal supporto live." >&2
+    exit 1
+fi
+
+echo
+echo "Installazione di Celestite OS 0.2 (build 8859)"
+echo "ATTENZIONE: il disco scelto verrà cancellato completamente."
+echo
+for index in "${!choices[@]}"; do
+    disk=${choices[$index]}
+    size=$(lsblk -dnro SIZE "$disk")
+    model=$(lsblk -dnro MODEL "$disk" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+    printf "  %d) %s  %s  %s\n" "$((index + 1))" "$disk" "$size" "$model"
+done
+
+read -r -p "Scegli il numero del disco: " choice
+if [[ ! $choice =~ ^[0-9]+$ ]] || ((choice < 1 || choice > ${#choices[@]})); then
+    echo "Scelta non valida." >&2
+    exit 1
+fi
+disk=${choices[$((choice - 1))]}
+
+read -r -p "Per confermare, scrivi esattamente $disk: " confirmation
+if [[ $confirmation != "$disk" ]]; then
+    echo "Conferma non valida. Nessuna modifica effettuata." >&2
+    exit 1
+fi
+
+if lsblk -nrpo MOUNTPOINT "$disk" | grep -q '[^[:space:]]'; then
+    echo "Il disco contiene partizioni montate. Smontale e riavvia l'installazione." >&2
+    exit 1
+fi
+disk_bytes=$(blockdev --getsize64 "$disk")
+if ((disk_bytes < 8 * 1024 * 1024 * 1024)); then
+    echo "Il disco deve avere almeno 8 GiB." >&2
+    exit 1
+fi
+
+while true; do
+    read -r -s -p "Imposta la password per l'utente celestite (almeno 8 caratteri): " password
+    printf '\n'
+    if ((${#password} < 8)) || [[ $password == *:* ]]; then
+        echo "La password deve contenere almeno 8 caratteri e non includere i due punti."
+        continue
+    fi
+    read -r -s -p "Ripeti la password: " password_repeat
+    printf '\n'
+    if [[ $password == "$password_repeat" ]]; then
+        unset password_repeat
+        break
+    fi
+    unset password password_repeat
+    echo "Le password non coincidono."
+done
+
+printf '\nIl disco %s verrà cancellato e Celestite OS verrà installato.\n' "$disk"
+read -r -p "Digita INSTALLA per procedere: " final_confirmation
+if [[ $final_confirmation != INSTALLA ]]; then
+    unset password
+    echo "Installazione annullata."
+    exit 0
+fi
+
+echo "Preparazione delle partizioni..."
+wipefs --all --force "$disk"
+parted --script "$disk" \
+    mklabel gpt \
+    mkpart BIOS_GRUB 1MiB 2MiB \
+    set 1 bios_grub on \
+    mkpart EFI fat32 2MiB 514MiB \
+    set 2 esp on \
+    mkpart ROOT ext4 514MiB 100%
+partprobe "$disk"
+udevadm settle
+
+mapfile -t partitions < <(lsblk -lnpo NAME,TYPE "$disk" | awk '$2 == "part" { print $1 }')
+if ((${#partitions[@]} != 3)); then
+    echo "Impossibile rilevare le partizioni appena create." >&2
+    exit 1
+fi
+efi_part=${partitions[1]}
+root_part=${partitions[2]}
+mkfs.fat -F32 -n CELESTITE_EFI "$efi_part"
+mkfs.ext4 -F -L CELESTITE_ROOT "$root_part"
+
+mkdir -p "$ROOT"
+mount "$root_part" "$ROOT"
+mkdir -p "$ROOT/boot/efi"
+mount "$efi_part" "$ROOT/boot/efi"
+
+echo "Copia del sistema; questa fase può richiedere alcuni minuti..."
+rsync -aHAX --numeric-ids \
+    --exclude='/dev/***' \
+    --exclude='/proc/***' \
+    --exclude='/sys/***' \
+    --exclude='/run/***' \
+    --exclude='/tmp/***' \
+    --exclude='/mnt/***' \
+    --exclude='/media/***' \
+    --exclude='/lost+found' \
+    / "$ROOT/"
+
+root_uuid=$(blkid -s UUID -o value "$root_part")
+efi_uuid=$(blkid -s UUID -o value "$efi_part")
+cat > "$ROOT/etc/fstab" <<EOF
+UUID=$root_uuid / ext4 defaults,noatime 0 1
+UUID=$efi_uuid /boot/efi vfat umask=0077 0 2
+EOF
+printf '%s\n' "celestite" > "$ROOT/etc/hostname"
+if ! grep -qE '^[[:space:]]*127\.0\.1\.1[[:space:]]' "$ROOT/etc/hosts"; then
+    printf '127.0.1.1\tcelestite\n' >> "$ROOT/etc/hosts"
+fi
+
+printf 'celestite:%s\n' "$password" | chroot "$ROOT" chpasswd
+unset password
+
+mkdir -p "$ROOT/dev/pts" "$ROOT/proc" "$ROOT/sys" "$ROOT/run"
+mount --bind /dev "$ROOT/dev"
+mount --bind /dev/pts "$ROOT/dev/pts"
+mount -t proc proc "$ROOT/proc"
+mount -t sysfs sys "$ROOT/sys"
+mount --bind /run "$ROOT/run"
+
+echo "Installazione del bootloader BIOS e UEFI..."
+chroot "$ROOT" update-initramfs -u -k all
+chroot "$ROOT" grub-install --target=i386-pc --recheck "$disk"
+chroot "$ROOT" grub-install --target=x86_64-efi --efi-directory=/boot/efi \
+    --bootloader-id=Celestite --removable --no-nvram
+chroot "$ROOT" update-grub
+
+sync
+echo
+echo "Installazione completata. Rimuovi il supporto live e riavvia il PC."

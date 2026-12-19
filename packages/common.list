@@ -11,7 +11,12 @@ mesa-vulkan-drivers
 # app native
 foot
 thunar
+vlc
 gvfs
+gvfs-backends
+file-roller
+evince
+eog
 network-manager
 network-manager-gnome
 wpasupplicant
@@ -39,12 +44,16 @@ usbutils
 locales
 tzdata
 xdg-utils
+shared-mime-info
 
 # audio
 pipewire
 pipewire-pulse
 wireplumber
 alsa-utils
+pavucontrol
+bluez
+blueman
 
 # font
 fonts-inter

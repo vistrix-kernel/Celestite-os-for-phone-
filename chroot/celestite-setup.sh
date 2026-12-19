@@ -17,6 +17,7 @@ echo "celestite:celestite" | chpasswd
 
 # Permessi dei file copiati dall'overlay
 chmod 0755 /usr/local/bin/celestite-shell /usr/local/lib/celestite/helper.py
+chmod 0755 /usr/local/bin/celestite-install-deb
 chmod 0440 /etc/sudoers.d/celestite
 
 # Lingua, fuso orario, tastiera
@@ -38,21 +39,22 @@ EOF
 # Identità del sistema
 rm -f /etc/os-release
 cat > /usr/lib/os-release <<'EOF'
-PRETTY_NAME="Celestite OS 0.1"
+PRETTY_NAME="Celestite OS 0.2 (build 8859)"
 NAME="Celestite OS"
-VERSION_ID="0.1"
-VERSION="0.1 (Nebula)"
+VERSION_ID="0.2"
+VERSION="0.2 (build 8859)"
 ID=celestite
 ID_LIKE=debian
 HOME_URL="https://vistrix.example/"
 EOF
 ln -s ../usr/lib/os-release /etc/os-release
-echo "Celestite OS 0.1 by Vistrix" > /etc/issue
+echo "Celestite OS 0.2 (build 8859) by Vistrix" > /etc/issue
 echo "celestite" > /etc/hostname
 
 # Sessione grafica all'avvio
 systemctl enable celestite-session.service
 systemctl enable NetworkManager.service
+systemctl enable bluetooth.service
 systemctl set-default graphical.target
 
 # Splash di avvio

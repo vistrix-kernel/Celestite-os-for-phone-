@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Installa pacchetto Debian
+Exec=foot -e /usr/local/bin/celestite-install-deb %f
+Terminal=false
+NoDisplay=true
+MimeType=application/vnd.debian.binary-package;

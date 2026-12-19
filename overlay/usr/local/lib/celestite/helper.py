@@ -40,6 +40,13 @@ APPS = {
     "terminal": lambda: ["foot"],
     "files": lambda: ["thunar"],
     "network": lambda: ["nm-connection-editor"],
+    "wifi": lambda: ["nm-connection-editor"],
+    "video": lambda: ["vlc"],
+    "office": lambda: ["libreoffice", "--writer"],
+    "archives": lambda: ["file-roller"],
+    "audio": lambda: ["pavucontrol"],
+    "bluetooth": lambda: ["blueman-manager"],
+    "install": lambda: ["foot", "-e", "sudo", "/usr/local/sbin/celestite-install"],
 }
 
 
@@ -105,6 +112,7 @@ def sysinfo():
     osr = read_kv_file("/etc/os-release")
     return {
         "os": osr.get("PRETTY_NAME", "Celestite OS"),
+        "is_live": os.path.isdir("/run/live/medium"),
         "host": platform.node(),
         "kernel": platform.release(),
         "arch": platform.machine(),
