@@ -65,7 +65,7 @@ La shell è una pagina HTML. Il servizio locale avvia le app native (Browser, Te
 
 ## Funzioni della 0.2
 
-- **Installa** avvia una procedura nel Terminale, solo dall'immagine live per PC. Selezionare e confermare il disco cancella tutti i dati presenti; la procedura imposta anche la password dell'utente.
+- **Installa** avvia una procedura nel Terminale, solo dall'immagine live per PC. Esclude il supporto live, verifica che il disco scelto non sia montato e che abbia almeno 8 GiB; selezionarlo e confermare cancella tutti i dati presenti. La procedura imposta anche la password dell'utente.
 - Video (VLC), Ufficio (LibreOffice, solo PC), Archivi, Audio e Bluetooth.
 - PDF e immagini si aprono con doppio clic; i file `.deb` possono essere installati da File e i `.exe` avviati con Wine (Wine e LibreOffice non sono inclusi nell'immagine Raspberry).
 - Impostazioni offre scorciatoie a Wi-Fi/rete, Audio e Bluetooth e informazioni di sistema.

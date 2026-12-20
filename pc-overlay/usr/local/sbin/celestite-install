@@ -6,36 +6,65 @@ if [[ $EUID -ne 0 ]]; then
     exit 1
 fi
 
-if [[ $(uname -m) != x86_64 ]] || [[ ! -d /run/live/medium ]]; then
+if [[ $(uname -m) != x86_64 || ! -d /run/live/medium ]]; then
     echo "L'installazione su disco è disponibile solo nell'immagine live per PC." >&2
     exit 1
 fi
 
+for command in lsblk findmnt readlink blockdev wipefs parted partprobe udevadm \
+    mkfs.fat mkfs.ext4 mount mountpoint umount rsync blkid chroot update-initramfs \
+    grub-install update-grub awk tail grep sed cat mkdir chpasswd; do
+    if ! command -v "$command" >/dev/null 2>&1; then
+        echo "Strumento necessario non trovato: $command" >&2
+        exit 1
+    fi
+done
+
 ROOT=/mnt/celestite-install
+if mountpoint -q "$ROOT"; then
+    echo "Il punto di installazione $ROOT è già montato. Riavvia e riprova." >&2
+    exit 1
+fi
 
 cleanup() {
-    set +e
-    for path in "$ROOT/run" "$ROOT/sys" "$ROOT/proc" "$ROOT/dev/pts" "$ROOT/dev" "$ROOT/boot/efi"; do
-        mountpoint -q "$path" && umount "$path"
-    done
-    mountpoint -q "$ROOT" && umount "$ROOT"
+    if mountpoint -q "$ROOT"; then
+        umount -R "$ROOT" || {
+            echo "Attenzione: impossibile smontare completamente $ROOT." >&2
+            return 1
+        }
+    fi
+}
+on_error() {
+    local status=$?
+    printf 'Installazione interrotta alla riga %s (codice %s).\n' \
+        "${BASH_LINENO[0]}" "$status" >&2
+    exit "$status"
 }
 trap cleanup EXIT
+trap on_error ERR
 
-mapfile -t disks < <(lsblk -dnpo NAME,TYPE | awk '$2 == "disk" { print $1 }')
-live_source=$(findmnt -rn -o SOURCE /run/live/medium || true)
-live_disk=""
-if [[ -n $live_source && -b $live_source ]]; then
-    live_parent=$(lsblk -dnro PKNAME "$live_source" 2>/dev/null || true)
-    if [[ -n $live_parent ]]; then
-        live_disk="/dev/$live_parent"
-    else
-        live_disk=$live_source
-    fi
+mapfile -t disks < <(lsblk -dnpo NAME,TYPE,RO | awk '$2 == "disk" && $3 == 0 { print $1 }')
+live_source=$(findmnt -rn -o SOURCE --target /run/live/medium || true)
+live_source=${live_source%%\[*}
+if [[ -z $live_source ]]; then
+    echo "Impossibile identificare il supporto live; per sicurezza l'installazione è stata fermata." >&2
+    exit 1
 fi
+live_source=$(readlink -f -- "$live_source" 2>/dev/null || printf '%s' "$live_source")
+if [[ ! -b $live_source ]]; then
+    echo "Il supporto live non corrisponde a un dispositivo a blocchi; installazione annullata." >&2
+    exit 1
+fi
+live_disk=$(lsblk -s -nrpo NAME "$live_source" | tail -n 1)
+if [[ -z $live_disk ]]; then
+    echo "Impossibile identificare il disco del supporto live; installazione annullata." >&2
+    exit 1
+fi
+live_disk=$(readlink -f -- "$live_disk")
 
 choices=()
 for disk in "${disks[@]}"; do
+    disk=$(readlink -f -- "$disk")
     [[ $disk == "$live_disk" ]] && continue
     choices+=("$disk")
 done
@@ -69,8 +98,8 @@ if [[ $confirmation != "$disk" ]]; then
     exit 1
 fi
 
-if lsblk -nrpo MOUNTPOINT "$disk" | grep -q '[^[:space:]]'; then
-    echo "Il disco contiene partizioni montate. Smontale e riavvia l'installazione." >&2
+if lsblk -nrpo MOUNTPOINTS "$disk" | grep -q '[^[:space:]]'; then
+    echo "Il disco contiene partizioni montate o in uso. Smontale e riavvia l'installazione." >&2
     exit 1
 fi
 disk_bytes=$(blockdev --getsize64 "$disk")
@@ -121,8 +150,12 @@ if ((${#partitions[@]} != 3)); then
     echo "Impossibile rilevare le partizioni appena create." >&2
     exit 1
 fi
-efi_part=${partitions[1]}
-root_part=${partitions[2]}
+efi_part=$(lsblk -lnpo NAME,PARTN "$disk" | awk '$2 == 2 { print $1 }')
+root_part=$(lsblk -lnpo NAME,PARTN "$disk" | awk '$2 == 3 { print $1 }')
+if [[ -z $efi_part || -z $root_part || ! -b $efi_part || ! -b $root_part ]]; then
+    echo "Le partizioni EFI e di sistema non sono state create correttamente." >&2
+    exit 1
+fi
 mkfs.fat -F32 -n CELESTITE_EFI "$efi_part"
 mkfs.ext4 -F -L CELESTITE_ROOT "$root_part"
 
@@ -172,5 +205,7 @@ chroot "$ROOT" grub-install --target=x86_64-efi --efi-directory=/boot/efi \
 chroot "$ROOT" update-grub
 
 sync
+cleanup
+trap - EXIT
 echo
 echo "Installazione completata. Rimuovi il supporto live e riavvia il PC."
