@@ -131,6 +131,10 @@ def spawn(cmd):
     )
 
 
+def setup_status():
+    return {"complete": os.path.isfile("/var/lib/celestite-setup-complete")}
+
+
 class Handler(SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass
@@ -168,6 +172,8 @@ class Handler(SimpleHTTPRequestHandler):
                 return self._send(403, {"error": "vietato"})
             if self.path == "/api/sysinfo":
                 return self._send(200, sysinfo())
+            if self.path == "/api/setup/status":
+                return self._send(200, setup_status())
             return self._send(404, {"error": "non trovato"})
         return super().do_GET()
 
@@ -195,6 +201,21 @@ class Handler(SimpleHTTPRequestHandler):
             if action not in ("poweroff", "reboot"):
                 return self._send(400, {"error": "azione non valida"})
             subprocess.Popen(["sudo", "-n", "/usr/bin/systemctl", action])
+            return self._send(200, {"ok": True})
+
+        if self.path == "/api/setup/save":
+            try:
+                result = subprocess.run(
+                    ["sudo", "-n", "/usr/bin/python3", "/usr/local/lib/celestite/setup.py"],
+                    input=json.dumps(payload),
+                    text=True,
+                    capture_output=True,
+                    timeout=20,
+                )
+            except (OSError, subprocess.SubprocessError) as exc:
+                return self._send(500, {"error": str(exc)})
+            if result.returncode != 0:
+                return self._send(400, {"error": result.stderr.strip() or "configurazione non riuscita"})
             return self._send(200, {"ok": True})
 
         return self._send(404, {"error": "non trovato"})

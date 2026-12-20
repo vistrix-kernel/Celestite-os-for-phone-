@@ -16,7 +16,7 @@ fi
 echo "celestite:celestite" | chpasswd
 
 # Permessi dei file copiati dall'overlay
-chmod 0755 /usr/local/bin/celestite-shell /usr/local/lib/celestite/helper.py
+chmod 0755 /usr/local/bin/celestite-shell /usr/local/lib/celestite/helper.py /usr/local/lib/celestite/setup.py
 chmod 0440 /etc/sudoers.d/celestite
 
 # Lingua, fuso orario, tastiera

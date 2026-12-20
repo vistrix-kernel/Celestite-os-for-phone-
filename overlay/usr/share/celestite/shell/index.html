@@ -75,6 +75,30 @@ html,body{margin:0;height:100%;background:var(--void);color:var(--text);font-fam
 .close{margin-top:auto;background:none;border:0;color:var(--muted);font:inherit;font-size:4cqw;cursor:pointer;padding:3cqw}
 .toast{position:absolute;left:50%;bottom:36cqw;transform:translateX(-50%);background:#14166a;border:.4cqw solid #4a7bff;padding:2.6cqw 5cqw;border-radius:99cqw;font-size:3.8cqw;opacity:0;transition:opacity .25s;pointer-events:none;z-index:6}
 .toast.show{opacity:1}
+.setup{position:absolute;inset:0;z-index:10;display:none;flex-direction:column;padding:10cqw 7cqw 7cqw;background:radial-gradient(60cqw 60cqw at 50% 20%,#1631bb55,transparent),linear-gradient(155deg,#050519,#090b43 70%,#17106a)}
+.setup.open{display:flex}
+.setup-head{text-align:center}
+.setup-head .mark{width:18cqw;height:18cqw;margin:0 auto 4cqw;border-radius:6cqw;display:grid;place-items:center;background:linear-gradient(150deg,#2b4bff55,#070734cc 48%,#7a2bff66);box-shadow:0 0 0 .45cqw #46b4ff99,0 0 5cqw #3a6bff88}
+.setup-head .mark svg{width:11cqw;height:11cqw}
+.setup-head h2{margin:0;font-family:var(--font-display);font-size:7cqw;letter-spacing:.5cqw}
+.setup-head p{margin:2cqw 0 0;color:var(--muted);font-size:4cqw}
+.setup-progress{height:1.2cqw;margin:5cqw 0;border-radius:1cqw;background:#ffffff1c;overflow:hidden}
+.setup-progress i{display:block;height:100%;width:20%;background:linear-gradient(90deg,var(--cyan),var(--violet));transition:width .25s}
+.setup-content{flex:1;min-height:0;overflow:auto}
+.setup-step{display:none}.setup-step.open{display:block}
+.setup-step h3{margin:2cqw 0 4cqw;font-size:5.8cqw}
+.setup-options{display:grid;gap:3cqw}
+.setup-option{width:100%;min-height:15cqw;border:.4cqw solid #4a7bff66;border-radius:5cqw;background:#111659bb;color:var(--text);font:inherit;font-size:4.5cqw;text-align:left;padding:3.5cqw 5cqw;cursor:pointer}
+.setup-option.selected{border-color:var(--cyan);box-shadow:0 0 3cqw #31d6ff55;background:#202b86}
+.setup-option small{display:block;color:var(--muted);font-size:3.5cqw;margin-top:1cqw}
+.setup-fields{display:grid;gap:4cqw}
+.setup-fields label{display:grid;gap:2cqw;color:var(--muted);font-size:3.8cqw}
+.setup-fields input,.setup-fields select{height:13cqw;border:.4cqw solid #4a7bff66;border-radius:4cqw;background:#111659bb;color:var(--text);font:inherit;font-size:4.5cqw;padding:0 4cqw;outline:0}
+.setup-fields input:focus,.setup-fields select:focus{border-color:var(--cyan)}
+.setup-network{text-align:center;padding:8cqw 2cqw}
+.setup-network p{color:var(--muted);line-height:1.5;font-size:4.2cqw}
+.setup-footer{display:flex;justify-content:flex-end;gap:3cqw;padding-top:4cqw}
+.setup-footer .btn.secondary{background:#111659;border-color:#4a7bff66}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -113,6 +137,53 @@ html,body{margin:0;height:100%;background:var(--void);color:var(--text);font-fam
 
     <div class="sheet" id="sheet" role="dialog" aria-live="polite"></div>
     <div class="toast" id="toast" role="status"></div>
+    <section class="setup" id="setup" aria-label="Configurazione iniziale">
+      <div class="setup-head">
+        <div class="mark" id="setupMark"></div>
+        <h2>Celestite OS</h2>
+        <p id="setupSubtitle">Configurazione iniziale</p>
+      </div>
+      <div class="setup-progress"><i id="setupProgress"></i></div>
+      <div class="setup-content">
+        <div class="setup-step open" data-step="0">
+          <h3>Benvenuto</h3>
+          <p>Configura lingua, regione e password del tuo dispositivo.</p>
+        </div>
+        <div class="setup-step" data-step="1">
+          <h3>Lingua e regione</h3>
+          <div class="setup-options" id="languageOptions">
+            <button class="setup-option selected" type="button" data-language="it">Italiano<small>Italia - Roma</small></button>
+            <button class="setup-option" type="button" data-language="en">English<small>United Kingdom - London</small></button>
+            <button class="setup-option" type="button" data-language="es">Español<small>España - Madrid</small></button>
+            <button class="setup-option" type="button" data-language="fr">Français<small>France - Paris</small></button>
+            <button class="setup-option" type="button" data-language="de">Deutsch<small>Deutschland - Berlin</small></button>
+          </div>
+        </div>
+        <div class="setup-step" data-step="2">
+          <h3>Password utente</h3>
+          <div class="setup-fields">
+            <label>Nome utente<input type="text" value="celestite" disabled></label>
+            <label>Nuova password<input id="setupPassword" type="password" autocomplete="new-password" minlength="6"></label>
+            <label>Conferma password<input id="setupPassword2" type="password" autocomplete="new-password" minlength="6"></label>
+          </div>
+        </div>
+        <div class="setup-step" data-step="3">
+          <h3>Connessione</h3>
+          <div class="setup-network">
+            <p>Collega il dispositivo alla rete Wi-Fi o usa un cavo di rete.</p>
+            <button class="btn" id="setupNetwork" type="button">Apri gestione rete</button>
+          </div>
+        </div>
+        <div class="setup-step" data-step="4">
+          <h3>Configurazione completa</h3>
+          <p>Le impostazioni sono pronte. Potrai modificarle in seguito dalle Impostazioni.</p>
+        </div>
+      </div>
+      <div class="setup-footer">
+        <button class="btn secondary" id="setupBack" type="button">Indietro</button>
+        <button class="btn" id="setupNext" type="button">Avanti</button>
+      </div>
+    </section>
   </main>
 </div>
 
@@ -175,7 +246,7 @@ html,body{margin:0;height:100%;background:var(--void);color:var(--text);font-fam
   }
 
   function openSettings(app){
-    openSheet(app, '<dl class="kv" id="kv"><dt>Stato</dt><dd>Lettura…</dd></dl>', function(){
+    openSheet(app, '<dl class="kv" id="kv"><dt>Stato</dt><dd>Lettura…</dd></dl><button class="btn" id="openSetup" type="button">Rilancia configurazione</button>', function(){
       api('/api/sysinfo').then(function(i){
         var rows = [
           ['Sistema', i.os], ['Nome', i.host], ['Kernel', i.kernel], ['Architettura', i.arch],
@@ -185,6 +256,7 @@ html,body{margin:0;height:100%;background:var(--void);color:var(--text);font-fam
         ];
         document.getElementById('kv').innerHTML = rows.map(function(r){ return '<dt>'+esc(r[0])+'</dt><dd>'+esc(r[1])+'</dd>'; }).join('');
       }).catch(function(){ document.getElementById('kv').innerHTML = '<dt>Stato</dt><dd>Informazioni non disponibili</dd>'; });
+      document.getElementById('openSetup').onclick = function(){ closeSheet(); openSetup(); };
     });
   }
 
@@ -246,6 +318,64 @@ html,body{margin:0;height:100%;background:var(--void);color:var(--text);font-fam
   });
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeSheet(); });
 
+  var setupStep = 0;
+  var setupLanguage = 'it';
+  var setupTimezones = {it:'Europe/Rome', en:'Europe/London', es:'Europe/Madrid', fr:'Europe/Paris', de:'Europe/Berlin'};
+  var setupEl = document.getElementById('setup');
+  document.getElementById('setupMark').innerHTML = tile('gear');
+
+  function showSetupStep(n){
+    setupStep = n;
+    Array.prototype.forEach.call(setupEl.querySelectorAll('.setup-step'), function(step){
+      step.classList.toggle('open', Number(step.getAttribute('data-step')) === n);
+    });
+    document.getElementById('setupProgress').style.width = ((n + 1) * 20) + '%';
+    document.getElementById('setupBack').style.visibility = n === 0 ? 'hidden' : 'visible';
+    document.getElementById('setupNext').textContent = n === 4 ? 'Termina' : 'Avanti';
+  }
+
+  function openSetup(){
+    showSetupStep(0);
+    setupEl.classList.add('open');
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-language]'), function(button){
+    button.onclick = function(){
+      setupLanguage = button.getAttribute('data-language');
+      Array.prototype.forEach.call(document.querySelectorAll('[data-language]'), function(other){
+        other.classList.toggle('selected', other === button);
+      });
+    };
+  });
+  document.getElementById('setupBack').onclick = function(){
+    if (setupStep > 0) showSetupStep(setupStep - 1);
+  };
+  document.getElementById('setupNetwork').onclick = function(){ api('/api/launch',{app:'network'}).catch(function(){ toast('Gestione rete non disponibile'); }); };
+  document.getElementById('setupNext').onclick = function(){
+    if (setupStep === 2){
+      var password = document.getElementById('setupPassword').value;
+      var password2 = document.getElementById('setupPassword2').value;
+      if (password || password2){
+        if (password.length < 6) return toast('Usa almeno 6 caratteri');
+        if (password !== password2) return toast('Le password non coincidono');
+      }
+    }
+    if (setupStep === 4){
+      var payload = {language:setupLanguage, timezone:setupTimezones[setupLanguage]};
+      var passwordValue = document.getElementById('setupPassword').value;
+      if (passwordValue) payload.password = passwordValue;
+      document.getElementById('setupNext').disabled = true;
+      api('/api/setup/save', payload).then(function(){
+        setupEl.classList.remove('open');
+        toast('Configurazione completata');
+      }).catch(function(){ toast('Configurazione non riuscita'); }).then(function(){
+        document.getElementById('setupNext').disabled = false;
+      });
+      return;
+    }
+    showSetupStep(setupStep + 1);
+  };
+
   var mesi = ['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];
   var giorni = ['Dom','Lun','Mar','Mer','Gio','Ven','Sab'];
   function two(n){ return ('0'+n).slice(-2); }
@@ -269,6 +399,9 @@ html,body{margin:0;height:100%;background:var(--void);color:var(--text);font-fam
     }).catch(function(){});
   }
   refreshSys(); setInterval(refreshSys, 5000);
+  api('/api/setup/status').then(function(status){
+    if (!status.complete) openSetup();
+  }).catch(function(){});
 })();
 </script>
 </body>
