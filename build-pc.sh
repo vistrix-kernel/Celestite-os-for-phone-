@@ -31,6 +31,7 @@ dosfstools
 e2fsprogs
 rsync
 util-linux
+passwd
 EOF
 
 # file del sistema (shell, servizi, splash)
