@@ -24,6 +24,7 @@ firmware-linux-free
 libreoffice
 wine
 grub-pc-bin
+grub-common
 grub-efi-amd64-bin
 efibootmgr
 parted
