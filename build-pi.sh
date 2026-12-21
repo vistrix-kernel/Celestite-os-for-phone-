@@ -92,7 +92,7 @@ export DEBIAN_FRONTEND=noninteractive LC_ALL=C
 apt-get update
 apt-get install -y --no-install-recommends initramfs-tools
 xargs -a /tmp/packages.txt apt-get install -y --no-install-recommends
-apt-get install -y --no-install-recommends \
+apt-get -o Dpkg::Options::=--force-confold install -y --no-install-recommends \
     linux-image-arm64 raspi-firmware firmware-brcm80211 dosfstools e2fsprogs fdisk
 sh /tmp/celestite-setup.sh
 apt-get clean
