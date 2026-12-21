@@ -253,6 +253,7 @@ html,body{margin:0;height:100%;background:var(--void);color:var(--text);font-fam
   }
   var grid = document.getElementById('grid');
   var pcAppsAvailable = false, installerAvailable = false;
+  var installerAutoStarted = false, installationNotified = false;
   function visibleApps(){
     return APPS.filter(function(a){
       if (a.pcOnly && !pcAppsAvailable) return false;
@@ -305,6 +306,33 @@ html,body{margin:0;height:100%;background:var(--void);color:var(--text);font-fam
       document.getElementById('sUp').textContent = fmtUp(i.uptime_s);
       document.getElementById('sIp').textContent = (i.ips && i.ips[0]) || 'offline';
       document.getElementById('sbInfo').textContent = i.os;
+      if (installerAvailable && !installerAutoStarted){
+        installerAutoStarted = true;
+        api('/api/install/start',{}).then(function(){
+          toast('Avvio installazione…');
+        }).catch(function(){
+          toast('Installer non disponibile');
+        });
+      }
+      if (installerAvailable){
+        api('/api/install/status').then(function(status){
+          if (status.complete && !installationNotified){
+            installationNotified = true;
+            openSheet(
+              {name:'Installazione completata',g:'install'},
+              '<p>Puoi riavviare il PC e rimuovere la chiavetta USB.</p><button class="btn" id="installReboot" type="button">Riavvia adesso</button>',
+              function(){
+                document.getElementById('installReboot').onclick = function(){
+                  toast('Riavvio…');
+                  api('/api/power',{action:'reboot'}).catch(function(){
+                    toast('Riavvio non riuscito');
+                  });
+                };
+              }
+            );
+          }
+        }).catch(function(){});
+      }
     }).catch(function(){});
   }
   refreshSys(); setInterval(refreshSys, 5000);

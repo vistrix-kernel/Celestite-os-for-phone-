@@ -1,2 +1,2 @@
 # La shell può spegnere e riavviare il sistema senza password.
-celestite ALL=(root) NOPASSWD: /usr/bin/systemctl poweroff, /usr/bin/systemctl reboot
+celestite ALL=(root) NOPASSWD: /usr/bin/systemctl poweroff, /usr/bin/systemctl reboot, /usr/local/sbin/celestite-install

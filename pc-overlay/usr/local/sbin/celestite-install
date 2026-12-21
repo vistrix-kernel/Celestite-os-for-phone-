@@ -13,7 +13,7 @@ fi
 
 for command in lsblk findmnt readlink blockdev wipefs parted partprobe udevadm \
     mkfs.fat mkfs.ext4 mount mountpoint umount rsync blkid chroot update-initramfs \
-    grub-install update-grub awk tail grep sed cat mkdir chpasswd; do
+    grub-install update-grub awk tail grep sed cat mkdir chpasswd rm touch; do
     if ! command -v "$command" >/dev/null 2>&1; then
         echo "Strumento necessario non trovato: $command" >&2
         exit 1
@@ -21,6 +21,7 @@ for command in lsblk findmnt readlink blockdev wipefs parted partprobe udevadm \
 done
 
 ROOT=/mnt/celestite-install
+rm -f /run/celestite-install-complete
 if mountpoint -q "$ROOT"; then
     echo "Il punto di installazione $ROOT è già montato. Riavvia e riprova." >&2
     exit 1
@@ -207,5 +208,6 @@ chroot "$ROOT" update-grub
 sync
 cleanup
 trap - EXIT
+touch /run/celestite-install-complete
 echo
 echo "Installazione completata. Rimuovi il supporto live e riavvia il PC."

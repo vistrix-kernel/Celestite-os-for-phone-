@@ -12,6 +12,7 @@ import shlex
 import signal
 import subprocess
 import sys
+import threading
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
@@ -21,6 +22,9 @@ SHELL_DIR = os.environ.get("CELESTITE_SHELL_DIR", "/usr/share/celestite/shell")
 ORIGIN = f"http://{HOST}:{PORT}"
 ALLOWED_HOSTS = {f"{HOST}:{PORT}", f"localhost:{PORT}"}
 HOME = os.path.expanduser("~")
+INSTALL_COMPLETE = "/run/celestite-install-complete"
+installer_started = False
+installer_lock = threading.Lock()
 
 
 def chromium_flags():
@@ -125,6 +129,10 @@ def sysinfo():
     }
 
 
+def installer_available():
+    return platform.machine() == "x86_64" and os.path.isdir("/run/live/medium")
+
+
 def spawn(cmd):
     env = dict(os.environ)
     env.setdefault("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
@@ -176,6 +184,11 @@ class Handler(SimpleHTTPRequestHandler):
                 return self._send(403, {"error": "vietato"})
             if self.path == "/api/sysinfo":
                 return self._send(200, sysinfo())
+            if self.path == "/api/install/status":
+                return self._send(200, {
+                    "available": installer_available(),
+                    "complete": os.path.isfile(INSTALL_COMPLETE),
+                })
             return self._send(404, {"error": "non trovato"})
         return super().do_GET()
 
@@ -187,6 +200,19 @@ class Handler(SimpleHTTPRequestHandler):
             payload = json.loads(self.rfile.read(length) or b"{}")
         except (ValueError, json.JSONDecodeError):
             return self._send(400, {"error": "richiesta non valida"})
+
+        if self.path == "/api/install/start":
+            global installer_started
+            if not installer_available():
+                return self._send(409, {"error": "installer non disponibile"})
+            with installer_lock:
+                if not installer_started:
+                    try:
+                        spawn(APPS["install"]())
+                    except OSError as exc:
+                        return self._send(500, {"error": str(exc)})
+                    installer_started = True
+            return self._send(200, {"started": True})
 
         if self.path == "/api/launch":
             maker = APPS.get(payload.get("app"))
