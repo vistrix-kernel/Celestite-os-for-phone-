@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Celestite OS</title>
+<style>
+:root{
+  --void:#03030f; --cyan:#31d6ff; --blue:#3a5bff; --violet:#9a3dff;
+  --text:#e8ecff; --muted:#9aa4d8;
+  --font:'Inter','DejaVu Sans','Noto Sans',system-ui,sans-serif;
+  --font-display:'Orbitron','Eurostile','DejaVu Sans',sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--void);color:var(--text);font-family:var(--font);overflow:hidden;user-select:none;-webkit-user-select:none}
+.stage{position:fixed;inset:0;display:flex;justify-content:center;
+  background:
+   radial-gradient(60vw 60vh at 88% 70%,#1b3dd8 0%,#0d1670 38%,transparent 72%),
+   radial-gradient(50vw 70vh at 8% 95%,#3a14a8aa,transparent 70%),
+   linear-gradient(#02020c,#06083a 55%,#0b0c52)}
+.stars{position:absolute;inset:0;background-image:
+ radial-gradient(1px 1px at 12% 20%,#fff9,transparent),radial-gradient(1px 1px at 80% 12%,#9cf9,transparent),
+ radial-gradient(1.5px 1.5px at 66% 78%,#c9f9,transparent),radial-gradient(1px 1px at 30% 70%,#fff8,transparent),
+ radial-gradient(1px 1px at 90% 55%,#9cf8,transparent),radial-gradient(1px 1px at 8% 88%,#c9f8,transparent),
+ radial-gradient(1.5px 1.5px at 45% 8%,#fff9,transparent),radial-gradient(1px 1px at 55% 40%,#fff6,transparent),
+ radial-gradient(1px 1px at 22% 44%,#9cf7,transparent),radial-gradient(1px 1px at 72% 30%,#fff7,transparent)}
+/* Colonna in formato telefono, centrata; tutte le misure scalano con la larghezza (cqw) */
+.phone{container-type:inline-size;position:relative;height:100%;width:min(100vw,46.2vh)}
+.sbar{position:absolute;top:0;left:0;right:0;height:10cqw;padding:3.4cqw 6cqw 0;display:flex;justify-content:space-between;font-size:4.2cqw;font-weight:600}
+.sbar small{font-size:3.2cqw;color:var(--muted);font-weight:500}
+.widgets{position:absolute;top:12cqw;left:4cqw;right:4cqw;display:grid;grid-template-columns:1.18fr 1fr;gap:4cqw}
+.glass{position:relative;border-radius:7cqw;background:linear-gradient(145deg,#1a2cff2e,#0a0a3acc 50%,#8a2bff33);
+  box-shadow:0 0 0 .4cqw #4a7bff88,0 0 5cqw #3a5bff66,inset 0 0 6cqw #6a4bff44}
+.w-clock{padding:5cqw;height:42cqw}
+.w-clock .t{font-family:var(--font-display);font-weight:700;font-size:14cqw;line-height:1;background:linear-gradient(90deg,var(--cyan),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:tabular-nums}
+.w-clock .d{margin-top:3.5cqw;font-size:4.6cqw;font-weight:500}
+.w-clock hr{border:0;height:.35cqw;background:linear-gradient(90deg,#4a7bff,transparent);margin:3cqw 0}
+.w-clock .g{font-size:4.2cqw;color:#dfe5ff}
+.w-sys{padding:4.6cqw;height:42cqw;display:flex;flex-direction:column;justify-content:space-between;font-size:3.9cqw}
+.w-sys h3{margin:0;font-size:3.6cqw;font-weight:600;letter-spacing:.5cqw;text-transform:uppercase;color:var(--muted)}
+.w-sys .row{display:flex;justify-content:space-between;gap:2cqw}
+.w-sys .row b{font-weight:600;color:var(--text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meter{height:1.6cqw;border-radius:1cqw;background:#ffffff1c;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--violet));transition:width .6s}
+.search{position:absolute;top:61cqw;left:4cqw;right:4cqw;height:14.5cqw;border-radius:8cqw;display:flex;align-items:center;padding:0 6cqw}
+.search input{width:100%;background:none;border:0;outline:0;color:var(--text);font:inherit;font-size:5cqw;caret-color:var(--cyan)}
+.search input::placeholder{color:#b9b8ff}
+.grid{position:absolute;top:84cqw;left:3cqw;right:3cqw;display:grid;grid-template-columns:repeat(4,1fr);row-gap:5.5cqw}
+.app{display:flex;flex-direction:column;align-items:center;gap:1.8cqw;font:inherit;font-size:3.5cqw;color:#e3e8ff;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.app:focus-visible{outline:.6cqw solid var(--cyan);outline-offset:1cqw;border-radius:5cqw}
+.tile{position:relative;width:17.5cqw;height:17.5cqw;border-radius:5.4cqw;display:grid;place-items:center;
+  background:linear-gradient(150deg,#2b4bff40,#070734d9 48%,#7a2bff55);
+  box-shadow:0 0 0 .45cqw #46b4ff99,0 0 3.4cqw #3a6bff88,0 2cqw 3cqw #7a2bff55,inset 0 0 4cqw #5a4bff66,inset 0 .8cqw .6cqw #ffffff33;transition:transform .12s}
+.tile::after{content:"";position:absolute;inset:.8cqw .8cqw 55% .8cqw;border-radius:4.6cqw 4.6cqw 1.5cqw 1.5cqw;background:linear-gradient(#ffffff2e,transparent)}
+.tile svg{width:10.6cqw;height:10.6cqw;position:relative;z-index:1;filter:drop-shadow(0 0 1.4cqw #4aa0ff)}
+.app:active .tile{transform:scale(.92)}
+.dock{position:absolute;left:3cqw;right:3cqw;bottom:6cqw;height:25cqw;border-radius:9cqw;display:flex;justify-content:space-around;align-items:center;padding:0 2.5cqw}
+.dock .tile{width:16.5cqw;height:16.5cqw}
+.sheet{position:absolute;inset:0;z-index:4;background:linear-gradient(#04041c,#0a0c4a);transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;align-items:center;gap:5cqw;padding:16cqw 8cqw 8cqw;text-align:center;overflow:auto}
+.sheet.open{transform:none}
+.sheet .tile{width:22cqw;height:22cqw;border-radius:7cqw;flex:none}
+.sheet .tile svg{width:13cqw;height:13cqw}
+.sheet h2{margin:0;font-family:var(--font-display);font-size:6cqw;letter-spacing:.5cqw;font-weight:700}
+.sheet p{margin:0;color:var(--muted);font-size:4cqw;line-height:1.5}
+.kv{width:100%;display:grid;grid-template-columns:auto 1fr;gap:2.4cqw 4cqw;font-size:3.9cqw;text-align:left}
+.kv dt{color:var(--muted)}.kv dd{margin:0;overflow-wrap:anywhere}
+.cal{width:100%;display:grid;grid-template-columns:repeat(7,1fr);gap:1.4cqw;font-size:4cqw}
+.cal span{padding:2cqw 0;border-radius:2.4cqw}
+.cal .h{color:var(--muted);font-size:3.4cqw}
+.cal .today{background:linear-gradient(135deg,var(--blue),var(--violet));font-weight:700}
+.btn{font:inherit;font-size:4.4cqw;font-weight:600;color:var(--text);background:#14166a;border:.4cqw solid #4a7bff;border-radius:99cqw;padding:3.2cqw 8cqw;cursor:pointer;box-shadow:0 0 3cqw #3a5bff66}
+.btn.danger{border-color:#ff5a7a;background:#4a0f2a}
+.btns{display:flex;flex-direction:column;gap:2.6cqw;width:100%}
+[hidden]{display:none!important}
+.sbr{display:flex;align-items:center;gap:3cqw}
+.batt{display:flex;align-items:center;gap:1.4cqw;font-size:3.2cqw;font-weight:600;color:var(--text)}
+.batt svg{width:7.4cqw;height:3.7cqw;display:block}
+/* installazione su disco */
+.ins{width:100%;display:flex;flex-direction:column;gap:3.4cqw;text-align:left;font-size:4cqw}
+.ins p{margin:0;color:var(--text);line-height:1.5}
+.ins .muted{color:var(--muted)}
+.ins .warn{color:#ffcf7a}
+.ins .err{color:#ff8a9d;min-height:1.2em}
+.ins .big{font-family:var(--font-display);font-size:9cqw;text-align:center}
+.ins .btn{align-self:center}
+.ins .link{align-self:center;background:none;border:0;color:var(--muted);font:inherit;font-size:4cqw;cursor:pointer;padding:2cqw}
+.disks{display:flex;flex-direction:column;gap:2.4cqw}
+.disk{font:inherit;font-size:4.2cqw;color:var(--text);text-align:left;background:#0c0f4f99;border:.4cqw solid #3a5bff88;border-radius:4cqw;padding:3.2cqw 4cqw;cursor:pointer}
+.disk small{display:block;color:var(--muted);font-size:3.4cqw;margin-top:.8cqw}
+.disk.sel{border-color:var(--cyan);box-shadow:0 0 3cqw #31d6ff88}
+.disk:disabled{opacity:.45;cursor:not-allowed}
+.disk:focus-visible{outline:.6cqw solid var(--cyan);outline-offset:.6cqw}
+.lab{font-size:3.6cqw;color:var(--muted)}
+.field{width:100%;font:inherit;font-size:4.2cqw;color:var(--text);background:#05072a;border:.4cqw solid #3a5bff88;border-radius:3cqw;padding:2.6cqw 3.4cqw;outline:0;user-select:text;-webkit-user-select:text}
+.field:focus{border-color:var(--cyan)}
+.prog{height:3cqw;border-radius:2cqw;background:#ffffff1c;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--violet));box-shadow:0 0 3cqw var(--blue);transition:width .4s}
+pre.log{max-height:38cqw;overflow:auto;margin:0;font-size:3cqw;background:#05072a;border-radius:3cqw;padding:2.6cqw;white-space:pre-wrap;color:var(--muted);user-select:text;-webkit-user-select:text}
+.btn:focus-visible{outline:.6cqw solid var(--cyan);outline-offset:.8cqw}
+.close{margin-top:auto;background:none;border:0;color:var(--muted);font:inherit;font-size:4cqw;cursor:pointer;padding:3cqw}
+.toast{position:absolute;left:50%;bottom:36cqw;transform:translateX(-50%);background:#14166a;border:.4cqw solid #4a7bff;padding:2.6cqw 5cqw;border-radius:99cqw;font-size:3.8cqw;opacity:0;transition:opacity .25s;pointer-events:none;z-index:6}
+.toast.show{opacity:1}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="ng" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5fe3ff"/><stop offset=".55" stop-color="#5a7bff"/><stop offset="1" stop-color="#b44bff"/></linearGradient>
+</defs></svg>
+
+<div class="stage">
+  <div class="stars"></div>
+  <main class="phone" id="phone">
+    <div class="sbar">
+      <span id="sbTime">--:--</span>
+      <span class="sbr">
+        <small id="sbInfo">Celestite OS</small>
+        <span class="batt" id="sbBatt" role="img" aria-label="Batteria" hidden>
+          <svg viewBox="0 0 28 14" aria-hidden="true"><rect x="1" y="1" width="23" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="25" y="5" width="2.4" height="4" rx="1" fill="currentColor"/><rect id="battFill" x="3" y="3" width="0" height="8" rx="1.5" fill="currentColor"/><path id="battBolt" d="M14.5 2.3 L9.5 7.7 H12.8 L11.8 11.7 L17.2 6.1 H13.8 Z" fill="#06083a" style="display:none"/></svg>
+          <span id="battPct">--</span>
+        </span>
+      </span>
+    </div>
+
+    <div class="widgets">
+      <div class="glass w-clock">
+        <div class="t" id="wTime">--:--</div>
+        <div class="d" id="wDate"></div>
+        <hr>
+        <div class="g" id="wGreet"></div>
+      </div>
+      <div class="glass w-sys">
+        <h3>Sistema</h3>
+        <div>
+          <div class="row"><span>Memoria</span><b id="sMem">–</b></div>
+          <div class="meter"><i id="sMemBar"></i></div>
+        </div>
+        <div class="row"><span>Attivo</span><b id="sUp">–</b></div>
+        <div class="row"><span>Rete</span><b id="sIp">–</b></div>
+      </div>
+    </div>
+
+    <label class="glass search"><input id="q" type="text" placeholder="Cerca…" autocomplete="off" aria-label="Cerca app"></label>
+
+    <div class="grid" id="grid"></div>
+    <div class="glass dock" id="dock"></div>
+
+    <div class="sheet" id="sheet" role="dialog" aria-live="polite"></div>
+    <div class="toast" id="toast" role="status"></div>
+  </main>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var G = {
+    globe:'<circle cx="24" cy="24" r="16"/><ellipse cx="24" cy="24" rx="7" ry="16"/><path d="M8 24h32M10 16h28M10 32h28"/>',
+    term:'<rect x="7" y="10" width="34" height="28" rx="5"/><path d="M14 19l6 5-6 5M24 31h10"/>',
+    folder:'<path d="M7 14a3 3 0 0 1 3-3h9l4 5h15a3 3 0 0 1 3 3v17a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3z"/>',
+    wifi:'<path d="M8 20a22 22 0 0 1 32 0M13 26a15 15 0 0 1 22 0M18 32a8 8 0 0 1 12 0"/><circle cx="24" cy="38" r="2" fill="url(#ng)"/>',
+    gear:'<circle cx="24" cy="24" r="14.5" stroke-width="5" stroke-dasharray="5.7 5.7"/><circle cx="24" cy="24" r="11"/><circle cx="24" cy="24" r="5"/>',
+    calendar:'<rect x="8" y="11" width="32" height="29" rx="5"/><path d="M16 7v7M32 7v7M8 20h32"/><text x="24" y="35" text-anchor="middle" font-size="13" font-weight="700" fill="url(#ng)" stroke="none" font-family="sans-serif">31</text>',
+    power:'<path d="M24 8v14"/><path d="M15 14a14 14 0 1 0 18 0"/>',
+    audio:'<path d="M10 19h7l9-7v24l-9-7h-7z"/><path d="M32 18a9 9 0 0 1 0 12M36 13a15 15 0 0 1 0 22"/>',
+    bluetooth:'<path d="M14 17l20 14-10 8V9l10 8-20 14"/>',
+    video:'<rect x="7" y="11" width="34" height="26" rx="5"/><path d="M20 18l12 6-12 6z"/>',
+    office:'<path d="M13 6h16l8 8v26a2 2 0 0 1-2 2H13a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path d="M29 6v8h8M17 24h14M17 30h14M17 36h8"/>',
+    archive:'<rect x="7" y="9" width="34" height="9" rx="3"/><path d="M10 18v19a3 3 0 0 0 3 3h22a3 3 0 0 0 3-3V18M20 26h8"/>',
+    install:'<path d="M24 8v22M15 22l9 9 9-9"/><path d="M9 36v2a3 3 0 0 0 3 3h24a3 3 0 0 0 3-3v-2"/>'
+  };
+  function icon(k){return '<svg viewBox="0 0 48 48" fill="none" stroke="url(#ng)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+G[k]+'</svg>';}
+  function tile(k){return '<span class="tile">'+icon(k)+'</span>';}
+
+  var APPS = [
+    {id:'browser', name:'Browser', g:'globe', native:true},
+    {id:'files', name:'File', g:'folder', native:true},
+    {id:'terminal', name:'Terminale', g:'term', native:true},
+    {id:'network', name:'Rete', g:'wifi', native:true},
+    {id:'audio', name:'Audio', g:'audio', native:true},
+    {id:'bluetooth', name:'Bluetooth', g:'bluetooth', native:true},
+    {id:'video', name:'Video', g:'video', native:true},
+    {id:'office', name:'Ufficio', g:'office', native:true},
+    {id:'archives', name:'Archivi', g:'archive', native:true},
+    {id:'install', name:'Installa', g:'install'},
+    {id:'settings', name:'Impostazioni', g:'gear'},
+    {id:'calendar', name:'Calendario', g:'calendar'}
+  ];
+  function byId(id){ return APPS.filter(function(a){ return a.id === id; })[0]; }
+  var DOCK = [
+    byId('browser'), byId('files'), byId('terminal'), byId('settings'),
+    {id:'power', name:'Spegni', g:'power'}
+  ];
+
+  var HEADERS = {'X-Celestite':'1','Content-Type':'application/json'};
+  function api(path, body){
+    var opt = body ? {method:'POST', headers:HEADERS, body:JSON.stringify(body)} : {headers:HEADERS};
+    return fetch(path, opt).then(function(r){
+      if (r.ok) return r.json();
+      return r.json().then(function(b){ throw new Error((b && b.error) || r.status); }, function(){ throw new Error(r.status); });
+    });
+  }
+
+  var toastEl = document.getElementById('toast'), toastTimer;
+  function toast(msg){
+    toastEl.textContent = msg; toastEl.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(function(){ toastEl.classList.remove('show'); }, 2600);
+  }
+
+  var sheet = document.getElementById('sheet');
+  function closeSheet(){ sheet.classList.remove('open'); }
+  function openSheet(app, bodyHtml, onReady){
+    sheet.innerHTML = tile(app.g) + '<h2></h2>' + bodyHtml + '<button class="close" type="button">Chiudi</button>';
+    sheet.querySelector('h2').textContent = app.name;
+    sheet.querySelector('.close').onclick = closeSheet;
+    sheet.classList.add('open');
+    if (onReady) onReady();
+  }
+
+  function esc(s){ var d=document.createElement('div'); d.textContent=String(s); return d.innerHTML; }
+  function fmtUp(s){
+    var m = Math.floor(s/60), h = Math.floor(m/60), d = Math.floor(h/24);
+    if (d) return d+' g '+(h%24)+' h';
+    if (h) return h+' h '+(m%60)+' min';
+    return m+' min';
+  }
+
+  function openSettings(app){
+    openSheet(app, '<div class="btns"><button class="btn" id="sNet" type="button">Wi-Fi e rete</button><button class="btn" id="sAud" type="button">Audio</button><button class="btn" id="sBt" type="button">Bluetooth</button></div><dl class="kv" id="kv"><dt>Stato</dt><dd>Lettura…</dd></dl>', function(){
+      [['sNet','network'],['sAud','audio'],['sBt','bluetooth']].forEach(function(p){
+        document.getElementById(p[0]).onclick = function(){ launch(byId(p[1])); };
+      });
+      api('/api/sysinfo').then(function(i){
+        var rows = [
+          ['Sistema', i.os], ['Nome', i.host], ['Kernel', i.kernel], ['Architettura', i.arch],
+          ['Processore', i.cpu + ' (' + i.cores + ' core)'],
+          ['Memoria', i.mem_used_mb + ' / ' + i.mem_total_mb + ' MB'],
+          ['Modalità', i.live ? 'Live (non installato)' : 'Installato su disco'],
+          ['Attivo da', fmtUp(i.uptime_s)], ['Indirizzi IP', (i.ips && i.ips.length) ? i.ips.join(', ') : 'nessuna rete']
+        ];
+        document.getElementById('kv').innerHTML = rows.map(function(r){ return '<dt>'+esc(r[0])+'</dt><dd>'+esc(r[1])+'</dd>'; }).join('');
+      }).catch(function(){ document.getElementById('kv').innerHTML = '<dt>Stato</dt><dd>Informazioni non disponibili</dd>'; });
+    });
+  }
+
+  function openCalendar(app){
+    var now = new Date(), y = now.getFullYear(), m = now.getMonth();
+    var first = (new Date(y, m, 1).getDay() + 6) % 7, days = new Date(y, m+1, 0).getDate();
+    var names = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+    var html = '<p>'+names[m]+' '+y+'</p><div class="cal">';
+    ['L','M','M','G','V','S','D'].forEach(function(d){ html += '<span class="h">'+d+'</span>'; });
+    for (var i=0;i<first;i++) html += '<span></span>';
+    for (var d=1; d<=days; d++) html += '<span'+(d===now.getDate()?' class="today"':'')+'>'+d+'</span>';
+    openSheet(app, html + '</div>');
+  }
+
+  function openPower(app){
+    openSheet(app, '<p>Cosa vuoi fare?</p><button class="btn danger" id="pOff" type="button">Spegni</button><button class="btn" id="pRe" type="button">Riavvia</button>', function(){
+      function act(a, label){ return function(){ toast(label+'…'); api('/api/power',{action:a}).catch(function(){ toast('Operazione non riuscita'); }); }; }
+      document.getElementById('pOff').onclick = act('poweroff','Spegnimento');
+      document.getElementById('pRe').onclick = act('reboot','Riavvio');
+    });
+  }
+
+  /* ---------- installazione su disco ---------- */
+  var insTimer = null;
+  function stopIns(){ if (insTimer){ clearInterval(insTimer); insTimer = null; } }
+  function gb(n){ return (n / 1e9).toFixed(n >= 1e11 ? 0 : 1).replace('.', ','); }
+
+  function openInstaller(app){
+    stopIns();
+    openSheet(app, '<div class="ins" id="ins"></div>', function(){
+      var box = document.getElementById('ins');
+      var closeBtn = sheet.querySelector('.close');
+      var chosen = null;
+
+      function note(html){ box.innerHTML = html; }
+
+      function stepWelcome(){
+        note('<p>Il sistema verrà copiato sul disco del computer. Il disco che scegli sarà <b>cancellato</b> del tutto.</p>'
+          + '<p class="warn">Collega il computer alla corrente. Se dopo l\'installazione non parte, disattiva il Secure Boot nel BIOS.</p>'
+          + '<button class="btn" id="insGo" type="button">Inizia</button>');
+        document.getElementById('insGo').onclick = stepDisk;
+      }
+
+      function stepDisk(){
+        chosen = null;
+        closeBtn.hidden = false;
+        note('<p>Scegli il disco su cui installare:</p><div class="disks" id="insDisks"><p class="muted">Cerco i dischi…</p></div>'
+          + '<button class="btn" id="insNext" type="button" disabled>Continua</button>');
+        var next = document.getElementById('insNext');
+        next.onclick = function(){ if (chosen) stepConfirm(); };
+        api('/api/disks').then(function(r){
+          var list = r.disks || [], wrap = document.getElementById('insDisks');
+          if (!wrap) return;
+          if (!list.length){ wrap.innerHTML = '<p class="muted">Non trovo nessun disco disponibile.</p>'; return; }
+          wrap.innerHTML = '';
+          list.forEach(function(d){
+            var b = document.createElement('button');
+            b.type = 'button'; b.className = 'disk'; b.disabled = !!d.busy;
+            b.innerHTML = '<b>' + esc(d.name) + '</b> · ' + gb(d.size) + ' GB<small>' + esc(d.model || 'Disco')
+              + (d.removable ? ' · rimovibile' : '') + (d.busy ? ' · in uso' : '') + '</small>';
+            b.onclick = function(){
+              chosen = d;
+              Array.prototype.forEach.call(wrap.children, function(c){ c.classList.remove('sel'); });
+              b.classList.add('sel');
+              next.disabled = false;
+            };
+            wrap.appendChild(b);
+          });
+        }).catch(function(){
+          var wrap = document.getElementById('insDisks');
+          if (wrap) wrap.innerHTML = '<p class="muted">Non riesco a leggere i dischi.</p>';
+        });
+      }
+
+      function stepConfirm(){
+        note('<p>Installazione su <b>' + esc(chosen.name) + '</b> (' + gb(chosen.size) + ' GB). Tutto il contenuto verrà cancellato.</p>'
+          + '<label class="lab" for="insPw">Password dell\'utente (vuota: celestite)</label><input class="field" id="insPw" type="password" autocomplete="new-password">'
+          + '<label class="lab" for="insPw2">Ripeti la password</label><input class="field" id="insPw2" type="password" autocomplete="new-password">'
+          + '<label class="lab" for="insOk">Per confermare scrivi: ' + esc(chosen.name) + '</label><input class="field" id="insOk" type="text" autocomplete="off" spellcheck="false">'
+          + '<p class="err" id="insErr" role="alert"></p>'
+          + '<button class="btn danger" id="insStart" type="button">Installa</button>'
+          + '<button class="link" id="insBack" type="button">Indietro</button>');
+        document.getElementById('insBack').onclick = stepDisk;
+        document.getElementById('insStart').onclick = function(){
+          var pw = document.getElementById('insPw').value, pw2 = document.getElementById('insPw2').value;
+          var ok = document.getElementById('insOk').value.trim(), err = document.getElementById('insErr');
+          if (pw !== pw2){ err.textContent = 'Le due password non coincidono.'; return; }
+          if (ok !== chosen.name){ err.textContent = 'Per confermare scrivi esattamente ' + chosen.name + '.'; return; }
+          err.textContent = '';
+          api('/api/install/start', {disk: chosen.name, password: pw, confirm: ok})
+            .then(function(){ showProgress(); })
+            .catch(function(e){ err.textContent = e.message || 'Non riesco ad avviare l\'installazione.'; });
+        };
+      }
+
+      function showProgress(){
+        stopIns();
+        closeBtn.hidden = true;
+        note('<div class="prog"><i id="insBar"></i></div><p id="insPct" class="big">0%</p><p id="insMsg" class="muted"></p>'
+          + '<pre class="log" id="insLog" hidden></pre><div id="insEnd"></div>');
+        function poll(){
+          if (!document.getElementById('insBar')){ stopIns(); return; }
+          api('/api/install/status').then(function(s){
+            if (!document.getElementById('insBar')){ stopIns(); return; }
+            document.getElementById('insBar').style.width = s.percent + '%';
+            document.getElementById('insPct').textContent = s.percent + '%';
+            document.getElementById('insMsg').textContent = s.message || '';
+            var end = document.getElementById('insEnd');
+            if (s.state === 'done'){
+              stopIns();
+              end.innerHTML = '<p>Celestite OS è sul disco. Togli la ISO o la chiavetta, poi riavvia.</p><button class="btn" id="insReboot" type="button">Riavvia</button>';
+              document.getElementById('insReboot').onclick = function(){
+                toast('Riavvio…');
+                api('/api/power', {action: 'reboot'}).catch(function(){ toast('Operazione non riuscita'); });
+              };
+            } else if (s.state === 'error'){
+              stopIns();
+              closeBtn.hidden = false;
+              var log = document.getElementById('insLog');
+              log.hidden = false;
+              log.textContent = (s.log || []).join('\n');
+              end.innerHTML = '<p class="err">Installazione non riuscita.</p><button class="btn" id="insRetry" type="button">Riprova</button>';
+              document.getElementById('insRetry').onclick = stepDisk;
+            }
+          }).catch(function(){});
+        }
+        poll();
+        insTimer = setInterval(poll, 1000);
+      }
+
+      Promise.all([api('/api/sysinfo'), api('/api/install/status')]).then(function(r){
+        var info = r[0], st = r[1];
+        if (st.state === 'running' || st.state === 'error' || st.state === 'done') return showProgress();
+        if (!info.live){ note('<p>Celestite OS è già installato su questo computer.</p>'); return; }
+        if (info.arch !== 'x86_64'){ note('<p>L\'installazione su disco per ora funziona solo sui PC. Il Raspberry parte già dalla scheda SD.</p>'); return; }
+        stepWelcome();
+      }).catch(function(){ note('<p>Il servizio di sistema non risponde.</p>'); });
+    });
+  }
+
+  function launch(app){
+    if (app.native){
+      toast('Apro '+app.name+'…');
+      api('/api/launch',{app:app.id}).catch(function(){ toast(app.name+' non è disponibile'); });
+      return;
+    }
+    if (app.id==='install') return openInstaller(app);
+    if (app.id==='settings') return openSettings(app);
+    if (app.id==='calendar') return openCalendar(app);
+    if (app.id==='power') return openPower(app);
+  }
+
+  function build(list, root, labels){
+    root.innerHTML = '';
+    list.forEach(function(a){
+      var b = document.createElement('button');
+      b.className = 'app'; b.type = 'button'; b.setAttribute('aria-label', a.name);
+      b.innerHTML = tile(a.g) + (labels ? '<span>'+esc(a.name)+'</span>' : '');
+      b.onclick = function(){ launch(a); };
+      root.appendChild(b);
+    });
+  }
+  var grid = document.getElementById('grid');
+  build(APPS, grid, true);
+  build(DOCK, document.getElementById('dock'), false);
+
+  var q = document.getElementById('q');
+  q.addEventListener('input', function(){
+    var s = q.value.trim().toLowerCase();
+    build(s ? APPS.filter(function(a){ return a.name.toLowerCase().indexOf(s) !== -1; }) : APPS, grid, true);
+  });
+  q.addEventListener('keydown', function(e){
+    if (e.key === 'Enter'){
+      var s = q.value.trim().toLowerCase();
+      var hit = APPS.filter(function(a){ return a.name.toLowerCase().indexOf(s) !== -1; })[0];
+      if (hit){ q.value=''; q.dispatchEvent(new Event('input')); launch(hit); }
+    }
+  });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeSheet(); });
+
+  var mesi = ['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];
+  var giorni = ['Dom','Lun','Mar','Mer','Gio','Ven','Sab'];
+  function two(n){ return ('0'+n).slice(-2); }
+  function tick(){
+    var d = new Date(), t = two(d.getHours())+':'+two(d.getMinutes()), h = d.getHours();
+    document.getElementById('sbTime').textContent = t;
+    document.getElementById('wTime').textContent = t;
+    document.getElementById('wDate').textContent = giorni[d.getDay()]+' '+d.getDate()+' '+mesi[d.getMonth()];
+    document.getElementById('wGreet').textContent = (h<6?'Buonanotte!':h<13?'Buongiorno!':h<18?'Buon pomeriggio!':'Buona serata!')+' ✦';
+  }
+  tick(); setInterval(tick, 10000);
+
+  function setBattery(b){
+    var el = document.getElementById('sbBatt');
+    if (!b){ el.hidden = true; return; }
+    el.hidden = false;
+    var pct = Math.max(0, Math.min(100, b.percent));
+    var fill = document.getElementById('battFill');
+    fill.setAttribute('width', (19 * pct / 100).toFixed(1));
+    fill.setAttribute('fill', b.charging ? '#4dffb0' : (pct <= 15 ? '#ff5a7a' : 'currentColor'));
+    document.getElementById('battBolt').style.display = b.charging ? '' : 'none';
+    document.getElementById('battPct').textContent = pct + '%';
+    el.setAttribute('aria-label', 'Batteria ' + pct + '%' + (b.charging ? ', in carica' : ''));
+  }
+
+  function refreshSys(){
+    api('/api/sysinfo').then(function(i){
+      var pct = i.mem_total_mb ? Math.round(100*i.mem_used_mb/i.mem_total_mb) : 0;
+      document.getElementById('sMem').textContent = pct+'%';
+      document.getElementById('sMemBar').style.width = pct+'%';
+      document.getElementById('sUp').textContent = fmtUp(i.uptime_s);
+      document.getElementById('sIp').textContent = (i.ips && i.ips[0]) || 'offline';
+      document.getElementById('sbInfo').textContent = i.os;
+      setBattery(i.battery);
+    }).catch(function(){});
+  }
+  refreshSys(); setInterval(refreshSys, 5000);
+})();
+</script>
+</body>
+</html>

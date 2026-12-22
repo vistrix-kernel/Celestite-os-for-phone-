@@ -1,0 +1,298 @@
+#!/bin/bash
+# Installa Celestite OS sul disco del computer, partendo dalla ISO avviata in modalità live.
+# Cancella TUTTO il disco scelto.
+#
+# Uso:
+#   celestite-install                          modo guidato, nel Terminale
+#   celestite-install --auto --disk /dev/sda   modo automatico, usato dall'app "Installa".
+#                                              La password arriva nella prima riga dell'input.
+#
+# Ogni passaggio viene scritto anche in /var/log/celestite-install.log.
+set -u
+
+TARGET=/mnt/celestite-target
+LOG=/var/log/celestite-install.log
+AUTO=0
+DISK=""
+cleanup_done=0
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --auto) AUTO=1 ;;
+        --disk) shift; DISK="${1:-}" ;;
+        *) echo "Opzione sconosciuta: $1" >&2; exit 2 ;;
+    esac
+    shift
+done
+
+[ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
+
+exec > >(tee -a "$LOG") 2>&1
+
+say() { printf '\n\033[36m==> %s\033[0m\n' "$*"; }
+
+# progress PERCENTUALE "messaggio": nel modo automatico lo legge l'app, in quello guidato lo vedi a schermo
+progress() {
+    if [ "$AUTO" = 1 ]; then
+        printf '@@PROGRESS %s %s\n' "$1" "$2"
+    else
+        say "$2"
+    fi
+}
+
+pause() {
+    [ "$AUTO" = 1 ] && return 0
+    printf '\nPremi Invio per chiudere…'
+    read -r _
+}
+
+cleanup() {
+    [ "$cleanup_done" = 1 ] && return 0
+    cleanup_done=1
+    for m in run sys proc dev/pts dev boot/efi; do
+        if mountpoint -q "$TARGET/$m" 2>/dev/null; then
+            umount "$TARGET/$m" 2>/dev/null || umount -l "$TARGET/$m" 2>/dev/null
+        fi
+    done
+    if mountpoint -q "$TARGET" 2>/dev/null; then
+        umount "$TARGET" 2>/dev/null || umount -l "$TARGET" 2>/dev/null
+    fi
+    return 0
+}
+
+die() {
+    if [ "$AUTO" = 1 ]; then
+        printf '@@ERROR %s\n' "$*"
+    else
+        printf '\n\033[31mErrore: %s\033[0m\n' "$*"
+    fi
+    echo "(dettagli in $LOG)"
+    cleanup
+    pause
+    exit 1
+}
+
+cancel() {
+    say "Installazione annullata. Nessuna modifica fatta."
+    cleanup
+    pause
+    exit 0
+}
+trap cleanup EXIT
+
+echo "=== Celestite OS installer, $(date '+%F %T'), modo auto=$AUTO ==="
+
+if [ "$AUTO" = 0 ]; then
+    clear
+    cat <<'EOF'
+  CELESTITE OS  -  installazione su disco
+  by Vistrix
+
+  Questo programma installa Celestite OS sul disco del computer.
+  Il disco che scegli verrà cancellato completamente.
+  Prima di iniziare: collega il computer alla corrente e disattiva
+  il Secure Boot nel BIOS/UEFI (altrimenti non partirà).
+EOF
+fi
+
+progress 2 "Controllo il sistema"
+[ "$(uname -m)" = "x86_64" ] || die "L'installazione su disco per ora funziona solo su PC a 64 bit (x86_64)."
+
+SRC=""
+for d in /run/live/rootfs/filesystem.squashfs /usr/lib/live/mount/rootfs/filesystem.squashfs; do
+    if [ -d "$d/usr" ]; then SRC="$d"; break; fi
+done
+[ -n "$SRC" ] || die "Celestite OS non è in modalità live: sembra già installato su disco."
+
+for t in parted rsync mkfs.vfat mkfs.ext4 lsblk blkid wipefs partprobe; do
+    command -v "$t" >/dev/null 2>&1 || die "Manca lo strumento '$t' nel sistema live."
+done
+
+# disco da cui è partita la ISO (non va proposto)
+LIVE_DISK=""
+LIVE_DEV=$(findmnt -n -o SOURCE /run/live/medium 2>/dev/null || true)
+if [ -n "$LIVE_DEV" ]; then
+    pk=$(lsblk -no pkname "$LIVE_DEV" 2>/dev/null | head -n1)
+    if [ -n "$pk" ]; then LIVE_DISK="/dev/$pk"; else LIVE_DISK="$LIVE_DEV"; fi
+fi
+
+CANDS=()
+while read -r name; do
+    [ -n "$name" ] || continue
+    [ "$name" = "$LIVE_DISK" ] && continue
+    CANDS+=("$name")
+done < <(lsblk -dpno NAME,TYPE | awk '$2=="disk"{print $1}' | grep -Ev '^/dev/(zram|ram|loop|sr|fd)')
+
+[ "${#CANDS[@]}" -gt 0 ] || die "Non trovo nessun disco su cui installare."
+
+if [ "$AUTO" = 1 ]; then
+    [ -n "$DISK" ] || die "Disco non indicato."
+    found=0
+    for c in "${CANDS[@]}"; do
+        [ "$c" = "$DISK" ] && found=1
+    done
+    [ "$found" = 1 ] || die "Il disco $DISK non è tra quelli disponibili."
+    IFS= read -r P1 || P1=""
+    [ -n "$P1" ] || P1="celestite"
+else
+    printf '\nDischi disponibili:\n\n'
+    i=1
+    for d in "${CANDS[@]}"; do
+        info=$(lsblk -dno SIZE,MODEL "$d" 2>/dev/null | sed 's/  */ /g')
+        printf '  %d) %s   %s\n' "$i" "$d" "$info"
+        i=$((i + 1))
+    done
+    printf '\nScrivi il numero del disco (0 per annullare): '
+    read -r n
+    case "$n" in ''|*[!0-9]*) die "Scelta non valida." ;; esac
+    [ "$n" -eq 0 ] && cancel
+    [ "$n" -le "${#CANDS[@]}" ] || die "Scelta non valida."
+
+    DISK=${CANDS[$((n - 1))]}
+    printf '\n'
+    lsblk "$DISK"
+    printf '\n\033[31mATTENZIONE: tutto il contenuto di %s verrà CANCELLATO.\033[0m\n' "$DISK"
+    printf 'Per continuare scrivi esattamente il nome del disco (%s): ' "$DISK"
+    read -r ans
+    [ "$ans" = "$DISK" ] || cancel
+
+    while :; do
+        printf '\nPassword per l'"'"'utente "celestite" (Invio per lasciare "celestite"): '
+        read -rs P1
+        printf '\n'
+        if [ -z "$P1" ]; then P1="celestite"; break; fi
+        printf 'Ripeti la password: '
+        read -rs P2
+        printf '\n'
+        [ "$P1" = "$P2" ] && break
+        echo "Le password non coincidono, riprova."
+    done
+fi
+
+if lsblk -nro MOUNTPOINT "$DISK" | grep -q .; then
+    die "Il disco $DISK ha partizioni in uso. Scegli un altro disco."
+fi
+
+part() {
+    case "$DISK" in
+        *[0-9]) echo "${DISK}p$1" ;;
+        *) echo "${DISK}$1" ;;
+    esac
+}
+
+progress 6 "Preparo il disco"
+wipefs -a "$DISK" >/dev/null 2>&1
+parted -s "$DISK" mklabel gpt || die "Non riesco a creare la tabella delle partizioni."
+parted -s "$DISK" \
+    mkpart bios 1MiB 3MiB set 1 bios_grub on \
+    mkpart ESP fat32 3MiB 515MiB set 2 esp on \
+    mkpart root ext4 515MiB 100% || die "Non riesco a creare le partizioni."
+partprobe "$DISK" 2>/dev/null
+udevadm settle 2>/dev/null
+P_ESP=$(part 2)
+P_ROOT=$(part 3)
+t=0
+while [ ! -b "$P_ROOT" ] && [ "$t" -lt 20 ]; do sleep 0.5; t=$((t + 1)); done
+[ -b "$P_ROOT" ] || die "Le partizioni non sono comparse. Riavvia e riprova."
+
+progress 12 "Formatto le partizioni"
+mkfs.vfat -F32 -n CELESTITE "$P_ESP" >/dev/null || die "Formattazione della partizione di avvio non riuscita."
+mkfs.ext4 -F -q -L celestite "$P_ROOT" || die "Formattazione della partizione di sistema non riuscita."
+
+mkdir -p "$TARGET"
+mount "$P_ROOT" "$TARGET" || die "Non riesco a montare la partizione di sistema."
+mkdir -p "$TARGET/boot/efi"
+mount "$P_ESP" "$TARGET/boot/efi" || die "Non riesco a montare la partizione di avvio."
+
+# copia con avanzamento (tra il 20% e l'80% del totale)
+copy_system() {
+    rsync -aHAX --info=progress2 "$SRC/" "$TARGET/" 2>&1 | tr '\r' '\n' | while IFS= read -r line; do
+        pct=$(printf '%s' "$line" | grep -o '[0-9]\{1,3\}%' | head -n1 | tr -d '%')
+        [ -n "$pct" ] || continue
+        if [ "$AUTO" = 1 ]; then
+            printf '@@PROGRESS %s Copio il sistema (%s%%)\n' "$((20 + pct * 60 / 100))" "$pct"
+        else
+            printf '\r  copia: %3d%%' "$pct"
+        fi
+    done
+    return "${PIPESTATUS[0]}"
+}
+
+progress 20 "Copio il sistema (ci vogliono alcuni minuti)"
+copy_system
+rc=$?
+[ "$AUTO" = 1 ] || printf '\n'
+[ "$rc" -eq 0 ] || [ "$rc" -eq 24 ] || die "Copia dei file non riuscita (codice $rc). Spazio insufficiente sul disco?"
+
+progress 82 "Scrivo la configurazione"
+ROOT_UUID=$(blkid -s UUID -o value "$P_ROOT")
+ESP_UUID=$(blkid -s UUID -o value "$P_ESP")
+cat > "$TARGET/etc/fstab" <<EOF
+UUID=$ROOT_UUID  /          ext4  defaults,noatime  0 1
+UUID=$ESP_UUID   /boot/efi  vfat  umask=0077        0 2
+EOF
+
+progress 85 "Installo l'avvio del sistema"
+mount --bind /dev "$TARGET/dev"
+mount --bind /dev/pts "$TARGET/dev/pts"
+mount -t proc proc "$TARGET/proc"
+mount -t sysfs sys "$TARGET/sys"
+mount --bind /run "$TARGET/run"
+
+cat > "$TARGET/tmp/celestite-finish.sh" <<'EOF'
+set -e
+export DEBIAN_FRONTEND=noninteractive LC_ALL=C
+apt-get -y purge live-boot live-boot-initramfs-tools live-config live-config-systemd live-tools >/dev/null 2>&1 || true
+rm -rf /etc/live
+
+# nel sistema installato l'installer non deve poter partire senza password
+sed -i '/celestite-install/d' /etc/sudoers.d/celestite || true
+
+cat > /etc/default/grub <<'EOG'
+GRUB_DEFAULT=0
+GRUB_TIMEOUT=3
+GRUB_DISTRIBUTOR="Celestite OS"
+GRUB_CMDLINE_LINUX_DEFAULT="quiet splash"
+GRUB_CMDLINE_LINUX=""
+GRUB_DISABLE_OS_PROBER=true
+EOG
+
+update-initramfs -u -k all
+
+EFI_OK=0
+BIOS_OK=0
+grub-install --target=x86_64-efi --efi-directory=/boot/efi --removable --no-nvram >/dev/null && EFI_OK=1 || echo "Nota: installazione UEFI non riuscita."
+grub-install --target=i386-pc "$DISK" >/dev/null && BIOS_OK=1 || echo "Nota: installazione BIOS non riuscita."
+if [ "$EFI_OK" = 0 ] && [ "$BIOS_OK" = 0 ]; then
+    echo "Impossibile installare l'avvio (GRUB)."
+    exit 3
+fi
+update-grub
+EOF
+
+chroot "$TARGET" env DISK="$DISK" /bin/bash /tmp/celestite-finish.sh || die "Configurazione dell'avvio non riuscita."
+rm -f "$TARGET/tmp/celestite-finish.sh"
+
+progress 97 "Imposto la password"
+printf 'celestite:%s\n' "$P1" | chroot "$TARGET" chpasswd || die "Non riesco a impostare la password."
+
+progress 99 "Chiudo l'installazione"
+sync
+cleanup
+
+if [ "$AUTO" = 1 ]; then
+    printf '@@PROGRESS 100 Installazione completata\n'
+    printf '@@DONE\n'
+    exit 0
+fi
+
+say "Installazione completata."
+cat <<'EOF'
+
+  Celestite OS è ora sul disco del computer.
+  Togli la ISO o la chiavetta e riavvia: il sistema partirà dal disco
+  e salverà file e impostazioni.
+EOF
+printf '\nPremi Invio per riavviare…'
+read -r _
+systemctl reboot
