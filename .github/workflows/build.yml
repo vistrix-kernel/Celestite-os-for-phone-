@@ -9,7 +9,7 @@ on:
 jobs:
   pc-iso:
     name: ISO per PC (amd64)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
@@ -44,10 +44,15 @@ jobs:
 
   raspberry-image:
     name: Immagine Raspberry Pi 4 e 5 (arm64)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
+
+      - name: Libera spazio sul disco
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+          df -h /
 
       - name: Installa gli strumenti
         run: |
