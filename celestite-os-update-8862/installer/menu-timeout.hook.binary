@@ -1,0 +1,11 @@
+#!/bin/sh
+# Tiene il menu di avvio a schermo piu' a lungo, cosi' si vede la voce di installazione.
+# Gira nella cartella dell'immagine ISO. Se qualcosa non c'e', non fa nulla.
+for f in isolinux/*.cfg syslinux/*.cfg boot/grub/*.cfg EFI/boot/*.cfg; do
+    [ -f "$f" ] || continue
+    case "$f" in
+        *grub*|EFI/*) sed -i -E 's/^([[:space:]]*set[[:space:]]+timeout=).*/\115/' "$f" ;;
+        *) sed -i -E 's/^([[:space:]]*timeout[[:space:]]+)[0-9]+/\1150/I' "$f" ;;
+    esac
+done
+exit 0
