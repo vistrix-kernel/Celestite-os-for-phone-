@@ -1,0 +1,73 @@
+# Pacchetti di Celestite OS (PC e Raspberry). Una riga per pacchetto.
+
+# sessione grafica e shell
+cage
+xwayland
+chromium
+chromium-sandbox
+libgl1-mesa-dri
+mesa-vulkan-drivers
+
+# app native
+foot
+thunar
+gvfs
+network-manager
+network-manager-gnome
+wpasupplicant
+wireless-regdb
+iw
+
+# video, musica, documenti, immagini, archivi
+vlc
+evince
+eog
+file-roller
+unzip
+zip
+p7zip-full
+fonts-liberation
+
+# audio e bluetooth
+pavucontrol
+blueman
+bluez
+
+# sistema di base
+sudo
+dbus
+dbus-user-session
+libpam-systemd
+systemd-sysv
+systemd-timesyncd
+udev
+kmod
+iproute2
+procps
+curl
+ca-certificates
+python3
+nano
+less
+pciutils
+usbutils
+locales
+tzdata
+xdg-utils
+shared-mime-info
+desktop-file-utils
+
+# audio
+pipewire
+pipewire-pulse
+wireplumber
+alsa-utils
+
+# font
+fonts-inter
+fonts-dejavu-core
+fonts-noto-color-emoji
+
+# avvio grafico
+plymouth
+modemmanager
